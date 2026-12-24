@@ -147,20 +147,20 @@ try {
     ctx.clearRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(174, 214, 255, 0.55)';
     ctx.lineWidth = 1.1;
+    ctx.beginPath();
     for (const d of drops) {
-      ctx.beginPath();
       ctx.moveTo(d.x, d.y);
       ctx.lineTo(d.x - 1.6, d.y + d.len);
-      ctx.stroke();
       d.y += d.sp; d.x -= 0.4;
       if (d.y > H) { d.y = -d.len; d.x = Math.random() * W; }
     }
+    ctx.stroke();
     if (!reduced) raf = requestAnimationFrame(draw);
   }
 
   function setupRain() {
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = canvas.clientWidth || window.innerWidth;
     H = canvas.clientHeight || window.innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
