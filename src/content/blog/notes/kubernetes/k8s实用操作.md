@@ -260,7 +260,7 @@ kubectl describe secret default-token-[自己的token行] | awk '$1=="token:"{pr
 
 ## pod操作
 
-<img src="D:\admin_file\自学笔记\myblog_hexo\source\_posts\kubernetes\k8s工作负载.png" alt="k8s" style="zoom:150%;" />
+<img src="/images/k8s工作负载.webp" alt="k8s" style="zoom:150%;" />
 
 | 工作负载    |                                           |
 | ----------- | ----------------------------------------- |
@@ -405,7 +405,7 @@ spec:
 
 ## ingress统一网关接口
 
-<img src="D:\admin_file\自学笔记\myblog_hexo\source\_posts\kubernetes\ingress.png" alt="ingress" style="zoom:150%;" />
+<img src="/images/ingress.webp" alt="ingress" style="zoom:150%;" />
 
 ~~~shell
 # 安装
@@ -491,7 +491,7 @@ PVC：持久卷申明，**申明**需要使用的持久卷规格
 pv是提前设置好静态空间，放在那里等人来用
 pvc就是发出申请，我要用一个大小多大的pv
 
-<img src="D:\admin_file\自学笔记\myblog_hexo\source\_posts\kubernetes\PV&PVC.png" alt="PV&PVC" style="zoom:150%;" />
+<img src="/images/PV&PVC.webp" alt="PV&PVC" style="zoom:150%;" />
 
 ### 静态供应(创建pv)
 
