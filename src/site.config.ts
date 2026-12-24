@@ -26,6 +26,7 @@ export const NAV = [
   { label: '首页', href: '/' },
   { label: '随笔', href: '/essays' },
   { label: '笔记', href: '/notes' },
+  { label: '热点', href: '/hot' },
   { label: '工具', href: '/tools' },
   { label: '关于', href: '/about' },
 ] as const;

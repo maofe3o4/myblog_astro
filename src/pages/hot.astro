@@ -1,0 +1,246 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { HOT_BOARDS, HOT_UPDATED_AT } from '../data/hot';
+
+const LANG_COLORS: Record<string, string> = {
+  Rust: 'var(--c4)',
+  Python: 'var(--c1)',
+  TypeScript: 'var(--c6)',
+  JavaScript: 'var(--c2)',
+  C: 'var(--c5)',
+  'C++': 'var(--c3)',
+  Go: 'var(--c1)',
+  Swift: 'var(--c4)',
+  Java: 'var(--c2)',
+  Shell: 'var(--c5)',
+  Kotlin: 'var(--c3)',
+  Zig: 'var(--c2)',
+};
+const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
+---
+
+<BaseLayout
+  title="热点"
+  description="GitHub 周/月热度最高的开源项目榜单，追踪前沿技术，发现值得学习的方向"
+>
+  <div class="page-head">
+    <h1>✦ 前沿热点</h1>
+    <p class="muted">不是热点新闻，是值得动手的技术。取 GitHub 近 7 天 / 30 天新建仓库的 Star 榜前十，用来盯住开源圈正在冒头的东西。</p>
+    <p class="page-meta">
+      <span>数据源：GitHub Search API</span>
+      <span>更新于 {HOT_UPDATED_AT}</span>
+      <a href="https://github.com/trending?since=weekly" target="_blank" rel="noopener noreferrer">GitHub Trending ↗</a>
+    </p>
+  </div>
+
+  <div class="hot-tabs">
+    <input type="radio" name="hot-period" id="hot-weekly" class="hot-radio" checked />
+    <input type="radio" name="hot-period" id="hot-monthly" class="hot-radio" />
+
+    <div class="hot-tabbar" aria-label="榜单周期">
+      <label for="hot-weekly" class="hot-tab">本周热榜</label>
+      <label for="hot-monthly" class="hot-tab">本月热榜</label>
+    </div>
+
+    {HOT_BOARDS.map((board) => (
+      <section class:list={['hot-panel', `hot-panel--${board.key}`]} aria-label={board.label}>
+        <div class="hot-panel__meta">
+          <span>{board.period}创建 · Star 降序 Top {board.items.length}</span>
+          <span>更新于 {board.updatedAt}</span>
+        </div>
+
+        <ol class="hot-list">
+          {board.items.map((item) => (
+            <li class="hot-item">
+              <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
+                <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
+                  {String(item.rank).padStart(2, '0')}
+                </span>
+                <div class="hot-item__body">
+                  <div class="hot-item__head">
+                    <span class="hot-item__repo">{item.repo}</span>
+                    <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
+                      {item.language}
+                    </span>
+                  </div>
+                  {item.description && <p class="hot-item__desc">{item.description}</p>}
+                  {item.note && <p class="hot-item__note">✦ {item.note}</p>}
+                  <div class="hot-item__meta">
+                    <span class="hot-item__stars">★ {item.starsText}</span>
+                    <span>创建于 {item.createdAt}</span>
+                  </div>
+                </div>
+                <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17L17 7M17 7H8M17 7v9" />
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .page-head { margin-bottom: 1.6rem; }
+  .page-head h1 { margin: 0 0 0.45rem; }
+  .page-head .muted { margin: 0 0 0.7rem; font-size: 0.95rem; }
+  .page-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  /* ---------- 纯 CSS 周期切换：零 JS，规避组件脚本打包限制 ---------- */
+  .hot-radio { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .hot-tabbar {
+    display: inline-flex;
+    gap: 0.3rem;
+    padding: 0.28rem;
+    margin-bottom: 1.1rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .hot-tab {
+    padding: 0.38rem 1.15rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--transition), background var(--transition), box-shadow var(--transition);
+  }
+  .hot-tab:hover { color: var(--text); }
+  #hot-weekly:checked ~ .hot-tabbar label[for='hot-weekly'],
+  #hot-monthly:checked ~ .hot-tabbar label[for='hot-monthly'] {
+    color: var(--brand);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-sm);
+  }
+  #hot-weekly:focus-visible ~ .hot-tabbar label[for='hot-weekly'],
+  #hot-monthly:focus-visible ~ .hot-tabbar label[for='hot-monthly'] {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .hot-panel { display: none; }
+  #hot-weekly:checked ~ .hot-panel--weekly,
+  #hot-monthly:checked ~ .hot-panel--monthly { display: block; }
+
+  .hot-panel__meta {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* ---------- 榜单卡片 ---------- */
+  .hot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  .hot-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+  }
+  .hot-item:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow);
+  }
+  .hot-item__link {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.95rem 1.1rem;
+    color: inherit;
+  }
+  .hot-item__link:hover { color: inherit; }
+  .hot-item__rank {
+    flex: 0 0 2.1rem;
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hot-item__rank.is-top { color: var(--c2); }
+  .hot-item__body { flex: 1; min-width: 0; }
+  .hot-item__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+  }
+  .hot-item__repo {
+    font-family: var(--font-mono);
+    font-size: 0.98rem;
+    font-weight: 600;
+    word-break: break-all;
+    transition: color var(--transition);
+  }
+  .hot-item__link:hover .hot-item__repo { color: var(--brand); }
+  .hot-item__lang {
+    flex: 0 0 auto;
+    padding: 0.08rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--lang);
+    background: color-mix(in srgb, var(--lang) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--lang) 32%, transparent);
+  }
+  .hot-item__desc {
+    margin: 0 0 0.35rem;
+    font-size: 0.88rem;
+    color: var(--text-soft);
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .hot-item__note {
+    margin: 0 0 0.4rem;
+    padding: 0.35rem 0.6rem;
+    border-left: 2px solid var(--brand);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--brand-soft);
+    font-size: 0.85rem;
+    color: var(--text-soft);
+    line-height: 1.55;
+  }
+  .hot-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .hot-item__stars { color: var(--c2); font-weight: 700; }
+  .hot-item__go {
+    flex: 0 0 auto;
+    margin-top: 0.2rem;
+    color: var(--text-muted);
+    transition: color var(--transition), transform var(--transition);
+  }
+  .hot-item:hover .hot-item__go { color: var(--brand); transform: translate(2px, -2px); }
+
+  @media (max-width: 560px) {
+    .hot-item__link { gap: 0.65rem; padding: 0.85rem 0.8rem; }
+    .hot-item__rank { flex-basis: 1.7rem; font-size: 1.15rem; }
+    .hot-tab { padding: 0.35rem 0.9rem; }
+  }
+</style>
