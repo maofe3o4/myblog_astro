@@ -19,6 +19,18 @@ export interface HotBoard {
   items: HotRepo[];
 }
 
+export interface SkillItem {
+  rank: number;
+  id: string;
+  name: string;
+  source: string;
+  url: string;
+  description: string;
+  installs: string;
+  installsText: string;
+  note: string;
+}
+
 export const HOT_UPDATED_AT = '2026-12-24';
 
 export const HOT_BOARDS: HotBoard[] = [
@@ -257,5 +269,120 @@ export const HOT_BOARDS: HotBoard[] = [
         note: '洁净室 Rust 编写的 NVIDIA 内核驱动，系统编程硬核样本',
       },
     ],
+  },
+];
+
+export const SKILLS_UPDATED_AT = '2026-12-24';
+
+export const SKILLS_TOP: SkillItem[] = [
+  {
+    rank: 1,
+    id: 'vercel-labs/skills::find-skills',
+    name: 'find-skills',
+    source: 'vercel-labs/skills',
+    url: 'https://skills.sh/vercel-labs/skills/find-skills',
+    description: 'Find Skills This skill helps you discover and install skills from the open agent skills ecosystem. When to Use This Skill Use…',
+    installs: '4914.9K',
+    installsText: '4.9M',
+    note: 'Agent Skills 生态的入口技能，教 AI 自己查找并安装合适技能',
+  },
+  {
+    rank: 2,
+    id: 'vercel-labs/agent-browser::agent-browser',
+    name: 'agent-browser',
+    source: 'vercel-labs/agent-browser',
+    url: 'https://skills.sh/vercel-labs/agent-browser/agent-browser',
+    description: 'Browser Automation with agent-browser The CLI uses Chrome/Chromium via CDP directly. Install via npm i -g agent-browser , brew…',
+    installs: '2241.2K',
+    installsText: '2.2M',
+    note: '基于 CDP 直连 Chrome 的浏览器自动化，Agent 操作网页的常用底座',
+  },
+  {
+    rank: 3,
+    id: 'heygen-com/hyperframes::hyperframes-cli',
+    name: 'hyperframes-cli',
+    source: 'heygen-com/hyperframes',
+    url: 'https://skills.sh/heygen-com/hyperframes/hyperframes-cli',
+    description: 'HyperFrames CLI Everything runs through npx hyperframes . Requires Node.js >= 22 and FFmpeg. Workflow Scaffold — npx hyperframes…',
+    installs: '2031.3K',
+    installsText: '2.0M',
+    note: 'HyperFrames 视频工作流 CLI：npx 初始化、渲染与导出',
+  },
+  {
+    rank: 4,
+    id: 'heygen-com/hyperframes::hyperframes',
+    name: 'hyperframes',
+    source: 'heygen-com/hyperframes',
+    url: 'https://skills.sh/heygen-com/hyperframes/hyperframes',
+    description: 'HyperFrames HTML is the source of truth for video. A composition is an HTML file with data-* attributes for timing, a GSAP…',
+    installs: '2007.5K',
+    installsText: '2.0M',
+    note: '用 HTML + data-* 与 GSAP 时间轴声明视频，前端做视频生成的新范式',
+  },
+  {
+    rank: 5,
+    id: 'heygen-com/hyperframes::media-use',
+    name: 'media-use',
+    source: 'heygen-com/hyperframes',
+    url: 'https://skills.sh/heygen-com/hyperframes/media-use',
+    description: 'media-use Resolve media needs into frozen local files. One verb, four types, zero context noise. When to use Call resolve…',
+    installs: '1903.8K',
+    installsText: '1.9M',
+    note: '把视频素材解析为本地冻结文件，减少生成时的上下文噪音',
+  },
+  {
+    rank: 6,
+    id: 'heygen-com/hyperframes::hyperframes-registry',
+    name: 'hyperframes-registry',
+    source: 'heygen-com/hyperframes',
+    url: 'https://skills.sh/heygen-com/hyperframes/hyperframes-registry',
+    description: 'HyperFrames Registry The registry provides reusable blocks and components installable via hyperframes add <name> . Blocks —…',
+    installs: '1766.2K',
+    installsText: '1.8M',
+    note: '可复用视频块与组件注册表，hyperframes add 即装即用',
+  },
+  {
+    rank: 7,
+    id: 'mattpocock/skills::grill-me',
+    name: 'grill-me',
+    source: 'mattpocock/skills',
+    url: 'https://skills.sh/mattpocock/skills/grill-me',
+    description: 'Interview me relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the…',
+    installs: '1761.8K',
+    installsText: '1.8M',
+    note: '不留情面的追问式评审：把方案设计树的每个分支逼到清晰',
+  },
+  {
+    rank: 8,
+    id: 'mattpocock/skills::grill-with-docs',
+    name: 'grill-with-docs',
+    source: 'mattpocock/skills',
+    url: 'https://skills.sh/mattpocock/skills/grill-with-docs',
+    description: 'Interview me relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the…',
+    installs: '1491.5K',
+    installsText: '1.5M',
+    note: '带文档依据的追问式评审，适合需求澄清与方案定稿',
+  },
+  {
+    rank: 9,
+    id: 'mattpocock/skills::improve-codebase-architecture',
+    name: 'improve-codebase-architecture',
+    source: 'mattpocock/skills',
+    url: 'https://skills.sh/mattpocock/skills/improve-codebase-architecture',
+    description: 'Improve Codebase Architecture Explore a codebase like an AI would, surface architectural friction, discover opportunities for…',
+    installs: '1413.4K',
+    installsText: '1.4M',
+    note: '以 AI 视角审视代码库，定位架构摩擦与可测试性改进点',
+  },
+  {
+    rank: 10,
+    id: 'mattpocock/skills::tdd',
+    name: 'tdd',
+    source: 'mattpocock/skills',
+    url: 'https://skills.sh/mattpocock/skills/tdd',
+    description: 'Test-Driven Development Philosophy Core principle : Tests should verify behavior through public interfaces, not implementation…',
+    installs: '1392.1K',
+    installsText: '1.4M',
+    note: '测试驱动开发方法论：通过公开接口验证行为，而非实现细节',
   },
 ];
