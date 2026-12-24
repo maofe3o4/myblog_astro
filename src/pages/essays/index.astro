@@ -58,12 +58,28 @@ const total = groups.reduce((s, g) => s + g.months.reduce((a, m) => a + m.posts.
   .month { margin-bottom: 1.4rem; }
   .month__title { font-size: 1.1rem; margin: 0 0 0.7rem; font-family: var(--font-sans); font-weight: 600; }
   .archive { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
-  .archive-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color var(--transition), transform var(--transition); }
-  .archive-item:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-  .archive-item__link { display: flex; gap: 1rem; color: inherit; padding: 0.7rem; }
+  .archive-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+  }
+  .archive-item:hover {
+    border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+  .archive-item__link { display: flex; gap: 1rem; color: inherit; padding: 0.75rem; }
   .archive-item__link:hover { color: inherit; }
-  .archive-item__cover { flex: 0 0 120px; }
-  .archive-item__cover :global(.cover) { aspect-ratio: 16 / 10; border-radius: var(--radius-sm); }
+  .archive-item__cover {
+    flex: 0 0 132px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .archive-item__cover :global(.cover) { aspect-ratio: 16 / 10; border-radius: 0; transition: transform 280ms var(--ease); }
+  .archive-item:hover .archive-item__cover :global(.cover) { transform: scale(1.06); }
   .archive-item__body { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
   .archive-item__date { font-size: 0.8rem; color: var(--text-muted); }
   .archive-item__title { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 600; }

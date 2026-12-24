@@ -54,7 +54,7 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
         {GITHUB_WEEKLY.map((item) => (
           <li class="hot-item">
             <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
-              <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
+              <span class:list={['hot-item__rank', item.rank <= 3 && `is-top is-top-${item.rank}`]}>
                 {String(item.rank).padStart(2, '0')}
               </span>
               <div class="hot-item__body">
@@ -90,7 +90,7 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
         {SKILLS_TOP.map((item) => (
           <li class="hot-item">
             <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
-              <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
+              <span class:list={['hot-item__rank', item.rank <= 3 && `is-top is-top-${item.rank}`]}>
                 {String(item.rank).padStart(2, '0')}
               </span>
               <div class="hot-item__body">
@@ -196,9 +196,13 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    transition: border-color var(--transition);
+    transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
   }
-  .hot-item:hover { border-color: var(--brand); }
+  .hot-item:hover {
+    border-color: color-mix(in srgb, var(--brand) 50%, var(--border));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
   .hot-item__link {
     display: flex;
     align-items: flex-start;
@@ -217,6 +221,9 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     font-variant-numeric: tabular-nums;
   }
   .hot-item__rank.is-top { color: var(--c2); }
+  .hot-item__rank.is-top-1 { color: #e2a428; }
+  .hot-item__rank.is-top-2 { color: #8c9bb0; }
+  .hot-item__rank.is-top-3 { color: #c77c48; }
   .hot-item__body { flex: 1; min-width: 0; }
   .hot-item__head {
     display: flex;
@@ -235,13 +242,23 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   .hot-item__link:hover .hot-item__repo { color: var(--brand); }
   .hot-item__lang {
     flex: 0 0 auto;
-    padding: 0.08rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.08rem 0.55rem;
     border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 700;
     color: var(--lang);
     background: color-mix(in srgb, var(--lang) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--lang) 32%, transparent);
+  }
+  .hot-item__lang:not(.hot-item__lang--source)::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
   .hot-item__lang--source {
     font-family: var(--font-mono);

@@ -67,7 +67,7 @@ export function initHeader(): void {
     });
   });
 
-  // ---------- 内嵌搜索 ----------
+  // ---------- 全局命令面板搜索（⌘K / Ctrl+K） ----------
   const SEARCH_INDEX: SearchItem[] = (() => {
     try {
       return JSON.parse(document.getElementById('search-data')?.textContent || '[]');
@@ -75,65 +75,140 @@ export function initHeader(): void {
       return [];
     }
   })();
-  const box = document.getElementById('search-box');
+
+  type QuickAction = { title: string; meta: string; badge: string; url?: string; action?: 'theme' };
+  const QUICK_ACTIONS: QuickAction[] = [
+    { title: '首页', meta: '返回雪上加霜首页', badge: '导航', url: '/' },
+    { title: '笔记归档', meta: '按分类与标签浏览技术笔记', badge: '导航', url: '/notes' },
+    { title: '随笔归档', meta: '按时间线阅读日常随笔', badge: '导航', url: '/essays' },
+    { title: '前沿热点', meta: 'GitHub 周榜 & Agent Skills 热榜', badge: '导航', url: '/hot' },
+    { title: '常用工具', meta: '精选开发与效率导航', badge: '导航', url: '/tools' },
+    { title: '切换明暗主题', meta: '在浅色纸感与深色冷石墨间切换', badge: '命令', action: 'theme' },
+  ];
+
+  const palette = document.getElementById('cmd-palette');
+  const backdrop = document.getElementById('cmd-backdrop');
   const searchToggle = document.getElementById('search-toggle');
   const input = document.getElementById('site-search') as HTMLInputElement | null;
-  const pop = document.getElementById('search-pop');
   const results = document.getElementById('search-results');
   const empty = document.getElementById('search-empty');
+  const sectionLabel = document.getElementById('cmd-section-label');
 
-  const openSearch = () => {
-    box?.classList.add('is-open');
-    searchToggle?.setAttribute('aria-expanded', 'true');
-    setTimeout(() => input?.focus(), 120);
-  };
-  const closeSearch = () => {
-    box?.classList.remove('is-open');
-    searchToggle?.setAttribute('aria-expanded', 'false');
-    if (input) input.value = '';
-    results?.setAttribute('hidden', '');
-    empty?.setAttribute('hidden', '');
-    pop?.setAttribute('hidden', '');
+  let selectedIdx = 0;
+
+  const escapeHtml = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+
+  const highlight = (text: string, q: string) => {
+    const safe = escapeHtml(text);
+    if (!q) return safe;
+    const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp(`(${escQ})`, 'gi'), '<mark>$1</mark>');
   };
 
-  searchToggle?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (!box?.classList.contains('is-open')) openSearch();
-    else if (input && !input.value.trim()) closeSearch();
-    else input?.focus();
-  });
-  document.addEventListener('click', (e) => {
-    if (box?.classList.contains('is-open') && !box.contains(e.target as Node)) closeSearch();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && box?.classList.contains('is-open')) closeSearch();
-  });
+  const syncSelection = () => {
+    if (!results) return;
+    const items = [...results.querySelectorAll<HTMLElement>('.cmd__item')];
+    if (!items.length) { selectedIdx = -1; return; }
+    selectedIdx = ((selectedIdx % items.length) + items.length) % items.length;
+    items.forEach((el, idx) => {
+      const on = idx === selectedIdx;
+      el.classList.toggle('is-selected', on);
+      if (on) el.scrollIntoView({ block: 'nearest' });
+    });
+  };
 
   const render = (q: string) => {
-    if (!results || !empty || !pop) return;
+    if (!results || !empty) return;
     const query = q.trim().toLowerCase();
+    selectedIdx = 0;
+
     if (!query) {
-      results.setAttribute('hidden', '');
-      empty.setAttribute('hidden', '');
-      pop.setAttribute('hidden', '');
+      if (sectionLabel) sectionLabel.textContent = '快捷导航与命令';
+      results.innerHTML = QUICK_ACTIONS.map((a, i) =>
+        a.url
+          ? `<li><a class="cmd__item${i === 0 ? ' is-selected' : ''}" href="${a.url}"><span class="cmd__item-main"><span class="cmd__item-title">${a.title}</span><span class="cmd__item-meta">${a.meta}</span></span><span class="cmd__item-badge">${a.badge}</span></a></li>`
+          : `<li><button type="button" class="cmd__item${i === 0 ? ' is-selected' : ''}" data-cmd-action="${a.action}"><span class="cmd__item-main"><span class="cmd__item-title">${a.title}</span><span class="cmd__item-meta">${a.meta}</span></span><span class="cmd__item-badge">${a.badge}</span></button></li>`
+      ).join('');
+      results.hidden = false;
+      empty.hidden = true;
       return;
     }
+
     const hits = SEARCH_INDEX.filter((it) => {
       const hay = (
         it.title + ' ' + it.description + ' ' + it.tags.join(' ') + ' ' + it.category + ' ' + it.type
       ).toLowerCase();
       return hay.includes(query);
-    }).slice(0, 8);
+    }).slice(0, 10);
+
+    if (sectionLabel) sectionLabel.textContent = hits.length ? `匹配到 ${hits.length} 篇文章` : '搜索结果';
     results.innerHTML = hits
-      .map((it) => {
-        const meta = [it.type, it.category, it.date].filter(Boolean).join(' · ');
-        return `<li><a href="${it.url}"><span class="search-results__title">${it.title}</span><span class="search-results__meta">${meta}</span></a></li>`;
+      .map((it, i) => {
+        const meta = [it.category, it.date, it.description].filter(Boolean).join(' · ');
+        return `<li><a class="cmd__item${i === 0 ? ' is-selected' : ''}" href="${it.url}"><span class="cmd__item-main"><span class="cmd__item-title">${highlight(it.title, query)}</span><span class="cmd__item-meta">${escapeHtml(meta)}</span></span><span class="cmd__item-badge">${escapeHtml(it.type)}</span></a></li>`;
       })
       .join('');
-    pop.removeAttribute('hidden');
-    results.removeAttribute('hidden');
-    empty.toggleAttribute('hidden', hits.length > 0);
+    results.hidden = hits.length === 0;
+    empty.hidden = hits.length > 0;
   };
+
+  const openSearch = () => {
+    if (!palette) return;
+    palette.hidden = false;
+    if (input) input.value = '';
+    render('');
+    requestAnimationFrame(() => input?.focus());
+  };
+  const closeSearch = () => {
+    if (!palette || palette.hidden) return;
+    palette.hidden = true;
+    if (input) input.value = '';
+  };
+
+  searchToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    palette?.hidden ? openSearch() : closeSearch();
+  });
+  backdrop?.addEventListener('click', closeSearch);
+
+  results?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd-action]');
+    if (btn?.dataset.cmdAction === 'theme') {
+      closeSearch();
+      document.getElementById('theme-toggle')?.click();
+    } else if ((e.target as HTMLElement).closest('a.cmd__item')) {
+      closeSearch();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      palette?.hidden ? openSearch() : closeSearch();
+      return;
+    }
+    if (!palette || palette.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSearch();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIdx++;
+      syncSelection();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIdx--;
+      syncSelection();
+    } else if (e.key === 'Enter') {
+      const active = results?.querySelector<HTMLElement>('.cmd__item.is-selected');
+      if (active) {
+        e.preventDefault();
+        active.click();
+      }
+    }
+  });
+
   input?.addEventListener('input', () => render(input.value));
 
   // ---------- 导航选中药丸：随 .is-active 平滑滑动到当前项 ----------
