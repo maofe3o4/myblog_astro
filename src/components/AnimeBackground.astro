@@ -56,27 +56,27 @@ try {
     object-fit: cover;
     filter: saturate(1.08) brightness(0.94) contrast(1.02);
   }
-  /* 主题感知遮罩：顶部横幅承载白色/深色标题，必须保证文字对比度。
-     浅色主题用页面底色提亮，深色主题用深蓝压暗，底部均渐隐回页面底色。 */
+  /* 主题感知遮罩：兼顾背景画作通透感与顶部文字清晰度。
+     浅色主题采用上轻下融的柔雾渐变（不再把整张图洗白），深色主题采用冷夜压暗。 */
   .bg-vignette {
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(ellipse at 50% 30%, transparent 50%, color-mix(in srgb, var(--bg) 22%, transparent) 100%),
+      radial-gradient(ellipse at 50% 25%, transparent 45%, color-mix(in srgb, var(--bg) 28%, transparent) 100%),
       linear-gradient(180deg,
-        color-mix(in srgb, var(--bg) 76%, transparent),
-        color-mix(in srgb, var(--bg) 44%, transparent) 45%,
-        color-mix(in srgb, var(--bg) 8%, transparent) 78%,
-        color-mix(in srgb, var(--bg) 32%, transparent));
+        color-mix(in srgb, var(--bg) 42%, transparent) 0%,
+        color-mix(in srgb, var(--bg) 16%, transparent) 38%,
+        color-mix(in srgb, var(--bg) 10%, transparent) 68%,
+        color-mix(in srgb, var(--bg) 52%, transparent) 100%);
   }
   :root[data-theme='dark'] .bg-vignette {
     background:
-      radial-gradient(ellipse at 50% 30%, transparent 50%, rgba(3, 5, 14, 0.35) 100%),
+      radial-gradient(ellipse at 50% 25%, transparent 45%, rgba(6, 9, 20, 0.42) 100%),
       linear-gradient(180deg,
-        rgba(6, 9, 22, 0.78),
-        rgba(6, 9, 22, 0.56) 42%,
-        rgba(6, 9, 22, 0.18) 76%,
-        rgba(6, 9, 22, 0.38));
+        rgba(8, 11, 22, 0.56) 0%,
+        rgba(8, 11, 22, 0.28) 40%,
+        rgba(8, 11, 22, 0.18) 70%,
+        rgba(13, 16, 23, 0.62) 100%);
   }
   /* 细微胶片颗粒，增加质感（非平涂） */
   .bg-grain {
@@ -95,7 +95,7 @@ try {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 96px;
+    height: 132px;
     background: linear-gradient(180deg, transparent, var(--bg));
   }
 
@@ -145,16 +145,36 @@ try {
   function draw() {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(174, 214, 255, 0.55)';
-    ctx.lineWidth = 1.1;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const farColor = isDark ? 'rgba(174, 214, 255, 0.28)' : 'rgba(110, 155, 215, 0.28)';
+    const nearColor = isDark ? 'rgba(196, 226, 255, 0.58)' : 'rgba(95, 145, 210, 0.48)';
+
+    // 远景细雨
+    ctx.strokeStyle = farColor;
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
     for (const d of drops) {
+      if (d.near) continue;
       ctx.moveTo(d.x, d.y);
-      ctx.lineTo(d.x - 1.6, d.y + d.len);
-      d.y += d.sp; d.x -= 0.4;
+      ctx.lineTo(d.x - 1.2, d.y + d.len);
+      d.y += d.sp; d.x -= 0.35;
       if (d.y > H) { d.y = -d.len; d.x = Math.random() * W; }
     }
     ctx.stroke();
+
+    // 近景斜雨
+    ctx.strokeStyle = nearColor;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    for (const d of drops) {
+      if (!d.near) continue;
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 2.0, d.y + d.len);
+      d.y += d.sp; d.x -= 0.55;
+      if (d.y > H) { d.y = -d.len; d.x = Math.random() * W; }
+    }
+    ctx.stroke();
+
     if (!reduced) raf = requestAnimationFrame(draw);
   }
 
@@ -168,10 +188,16 @@ try {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = loadSettings();
     const count = Math.round(24 + (s.bgIntensity || 3) * 42); // 强度 1~5 → 66~234 滴
-    drops = Array.from({ length: count }, () => ({
-      x: Math.random() * W, y: Math.random() * H,
-      len: 8 + Math.random() * 14, sp: 6 + Math.random() * 8,
-    }));
+    drops = Array.from({ length: count }, (_, idx) => {
+      const near = idx % 3 === 0;
+      return {
+        x: Math.random() * W,
+        y: Math.random() * H,
+        len: near ? 12 + Math.random() * 14 : 6 + Math.random() * 9,
+        sp: near ? 8 + Math.random() * 7 : 4.5 + Math.random() * 4,
+        near,
+      };
+    });
     rainReady = true;
   }
 

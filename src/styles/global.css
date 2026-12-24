@@ -69,6 +69,13 @@
   --shadow: 0 4px 18px rgba(13, 16, 23, 0.07);
   --shadow-lg: 0 12px 36px rgba(13, 16, 23, 0.10);
 
+  /* 毛玻璃材质令牌（浅色：暖白磨砂） */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(20, 24, 40, 0.10);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+
   /* 布局 */
   --space-page: clamp(1.25rem, 4vw, 3rem);
   --content-width: 680px;
@@ -95,6 +102,13 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.40);
   --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.50);
+
+  /* 毛玻璃材质令牌（深色：冷石墨磨砂） */
+  --glass-bg: rgba(20, 25, 35, 0.68);
+  --glass-bg-strong: rgba(20, 25, 35, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-highlight: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
 }
 
 /* 深色下弱化页面光斑：只保留主题色晕（去紫色光斑） */
@@ -242,6 +256,26 @@ th { background: var(--surface-2); }
 ::selection {
   background: var(--brand-soft);
   color: var(--text);
+}
+
+/* ---------- 3b. 精致细滚动条（告别 Windows 粗笨原生滚动条） ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 32%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-muted) 52%, transparent);
 }
 
 /* ---------- 4. 布局容器 ---------- */

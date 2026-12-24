@@ -8,21 +8,24 @@ interface Props {
   entry: CollectionEntry<'blog'>;
   /** card=列表缩略，banner=详情页大图，thumb=小缩略（不渲染占位标题） */
   variant?: 'card' | 'banner' | 'thumb';
+  /** 可选覆盖封面路径（用于同页去重分配） */
+  coverOverride?: string;
 }
 
-const { entry, variant = 'card' } = Astro.props;
+const { entry, variant = 'card', coverOverride } = Astro.props;
 const { cover, title, tags = [] } = entry.data;
 const ci = tagColorIndex(tags[0] ?? title);
 
 // 未指定封面时，从 public/covers 按文章 id 确定性随机取一张
 // （用 id 做哈希，保证同一篇文章在列表/详情页拿到的是同一张，而不是每次渲染都变）
-let resolvedCover = cover;
+let resolvedCover = cover || coverOverride;
 if (!resolvedCover) {
   try {
     const dir = path.join(process.cwd(), 'public/covers');
     const files = fs
       .readdirSync(dir)
-      .filter((f) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f));
+      .filter((f) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f))
+      .sort();
     if (files.length) {
       // FNV-1a 哈希：分布更均匀，避免多篇文章撞同一张
       let h = 2166136261;

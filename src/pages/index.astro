@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Cover from '../components/Cover.astro';
 import { SITE, PROFILE } from '../site.config';
@@ -7,6 +9,49 @@ import { getFeatured, getPosts } from '../lib/posts';
 const featured = await getFeatured();
 const [main, ...rest] = featured;
 const side = rest.slice(0, 4);
+
+// 为首页精选区（1 主 + 4 副）分配互不重复的封面图，避免同屏撞图
+const coverPool: string[] = (() => {
+  try {
+    const dir = path.join(process.cwd(), 'public/covers');
+    return fs
+      .readdirSync(dir)
+      .filter((f) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f))
+      .sort()
+      .map((f) => `/covers/${f}`);
+  } catch {
+    return [];
+  }
+})();
+
+const usedCovers = new Set<string>();
+function pickUniqueCover(id: string, explicit?: string): string | undefined {
+  if (explicit) {
+    usedCovers.add(explicit);
+    return explicit;
+  }
+  if (!coverPool.length) return undefined;
+  let h = 2166136261;
+  for (const ch of id) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  const start = (h >>> 0) % coverPool.length;
+  for (let offset = 0; offset < coverPool.length; offset++) {
+    const candidate = coverPool[(start + offset) % coverPool.length];
+    if (!usedCovers.has(candidate)) {
+      usedCovers.add(candidate);
+      return candidate;
+    }
+  }
+  return coverPool[start];
+}
+
+const mainCover = main ? pickUniqueCover(main.id, main.data.cover) : undefined;
+const sideWithCovers = side.map((post) => ({
+  post,
+  coverOverride: pickUniqueCover(post.id, post.data.cover),
+}));
 
 const allPosts = await getPosts();
 const latest = allPosts.slice(0, 7);
@@ -17,14 +62,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <BaseLayout>
-  <!-- ============ Hero：单行署名 + 一句话签名 + 细分割线 ============ -->
+  <!-- ============ Hero：悬浮毛玻璃名片带（清晰锐利，不挑任何背景图） ============ -->
   <section class="hero">
     <div class="hero__inner">
       <div class="hero__row">
         <div class="hero__identity">
           <span class="hero__avatar">
             <a href="/about" class="avatar" aria-label={PROFILE.nickname}>
-              <img src={PROFILE.avatar} alt={PROFILE.nickname} width="40" height="40" />
+              <img src={PROFILE.avatar} alt={PROFILE.nickname} width="52" height="52" />
             </a>
             {/* 悬停头像时显示的文字（内容来自设置面板，运行时注入） */}
             <span class="avatar__tip" id="avatar-tip">Hello world！</span>
@@ -39,7 +84,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
         </div>
         <nav class="hero__links" aria-label="外链">
           {PROFILE.links.map((l) => (
-            <a href={l.href} title={l.label} target="_blank" rel="noopener">{l.label}</a>
+            <a href={l.href} title={l.label} target="_blank" rel="noopener" class="hero__pill">
+              <span>{l.label}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M17 7H9M17 7v8" />
+              </svg>
+            </a>
           ))}
         </nav>
       </div>
@@ -50,95 +100,110 @@ const pad = (n: number) => String(n).padStart(2, '0');
     {main && (
       <section class="block reveal">
         <div class="section-head">
-          <h2>✦ 精选</h2>
-        <a href="/blog" class="section-head__more">全部文章 →</a>
-      </div>
-      <div class="featured">
-        <a href={`/blog/${main.id}/`} class="featured__main">
-          <div class="featured__cover"><Cover entry={main} variant="banner" /></div>
-          <p class="featured__meta">
-            {main.data.category && <span class="featured__cat">{main.data.category}</span>}
-            <time datetime={main.data.pubDate.toISOString()}>{fmtFull(main.data.pubDate)}</time>
-          </p>
-          <h3 class="featured__title">{main.data.title}</h3>
-          {main.data.description && <p class="featured__desc soft">{main.data.description}</p>}
-        </a>
-        {side.length > 0 && (
-          <div class="featured__side">
-            {side.map((post) => (
-              <a href={`/blog/${post.id}/`} class="featured-item">
-                <div class="featured-item__thumb"><Cover entry={post} variant="thumb" /></div>
-                <div class="featured-item__body">
-                  <span class="featured-item__title">{post.data.title}</span>
-                  <time class="featured-item__date" datetime={post.data.pubDate.toISOString()}>
-                    {fmtFull(post.data.pubDate)}
-                  </time>
-                </div>
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  )}
+          <h2><span class="section-head__star" aria-hidden="true">✦</span> 精选阅读</h2>
+          <a href="/blog" class="section-head__more">全部文章 →</a>
+        </div>
+        <div class="featured">
+          <a href={`/blog/${main.id}/`} class="featured__main">
+            <div class="featured__cover"><Cover entry={main} variant="banner" coverOverride={mainCover} /></div>
+            <p class="featured__meta">
+              {main.data.category && <span class="featured__cat">{main.data.category}</span>}
+              <time datetime={main.data.pubDate.toISOString()}>{fmtFull(main.data.pubDate)}</time>
+            </p>
+            <h3 class="featured__title">{main.data.title}</h3>
+            {main.data.description && <p class="featured__desc soft">{main.data.description}</p>}
+          </a>
+          {sideWithCovers.length > 0 && (
+            <div class="featured__side">
+              {sideWithCovers.map(({ post, coverOverride }) => (
+                <a href={`/blog/${post.id}/`} class="featured-item">
+                  <div class="featured-item__thumb"><Cover entry={post} variant="thumb" coverOverride={coverOverride} /></div>
+                  <div class="featured-item__body">
+                    <span class="featured-item__title">{post.data.title}</span>
+                    <div class="featured-item__meta">
+                      {post.data.category && <span class="featured-item__cat">{post.data.category}</span>}
+                      <time class="featured-item__date" datetime={post.data.pubDate.toISOString()}>
+                        {fmtFull(post.data.pubDate)}
+                      </time>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    )}
 
-  <section class="block reveal">
-    <div class="section-head">
-      <h2>最新文章</h2>
-      <a href="/blog" class="section-head__more">全部 {allPosts.length} 篇 →</a>
-    </div>
-    <ul class="post-list">
-      {latest.map((post) => {
-        const d = post.data.pubDate;
-        return (
-          <li class="post-row">
-            <a href={`/blog/${post.id}/`} class="post-row__link">
-              <div class="post-row__date">
-                <span class="post-row__md">{pad(d.getMonth() + 1)}-{pad(d.getDate())}</span>
-                <span class="post-row__y">{d.getFullYear()}</span>
-              </div>
-              <div class="post-row__body">
-                <span class="post-row__title">{post.data.title}</span>
-                {post.data.description && <span class="post-row__desc soft">{post.data.description}</span>}
-              </div>
-              {post.data.category && <span class="post-row__cat">{post.data.category}</span>}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
-  </section>
+    <section class="block reveal">
+      <div class="section-head">
+        <h2>最新文章</h2>
+        <a href="/blog" class="section-head__more">全部 {allPosts.length} 篇 →</a>
+      </div>
+      <ul class="post-list">
+        {latest.map((post) => {
+          const d = post.data.pubDate;
+          return (
+            <li class="post-row">
+              <a href={`/blog/${post.id}/`} class="post-row__link">
+                <div class="post-row__date">
+                  <span class="post-row__md">{pad(d.getMonth() + 1)}-{pad(d.getDate())}</span>
+                  <span class="post-row__y">{d.getFullYear()}</span>
+                </div>
+                <div class="post-row__body">
+                  <span class="post-row__title">{post.data.title}</span>
+                  {post.data.description && <span class="post-row__desc soft">{post.data.description}</span>}
+                </div>
+                {post.data.category && <span class="post-row__cat">{post.data.category}</span>}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   </div>
 </BaseLayout>
 
 <style>
-  /* ---------- Hero：单行署名 + 一句话签名 + 细分割线 ---------- */
+  /* ---------- Hero：悬浮毛玻璃名片带（与胶囊导航栏材质呼应，任何背景都清晰） ---------- */
   .hero {
     position: relative;
-    padding: clamp(1.5rem, 3.5vw, 2.25rem) 0 0;
+    padding: clamp(1.2rem, 3vw, 2rem) 0 0;
   }
-  .hero__inner { border-bottom: 1px solid var(--border); padding-bottom: clamp(1.1rem, 2.5vw, 1.5rem); }
+  .hero__inner {
+    padding: 0.95rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  }
   .hero__row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
+    gap: 1.25rem;
     flex-wrap: wrap;
   }
-  .hero__identity { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+  .hero__identity { display: flex; align-items: center; gap: 0.95rem; min-width: 0; }
   .hero__avatar { position: relative; flex-shrink: 0; }
   .avatar {
     display: block;
-    width: 40px;
-    height: 40px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     overflow: hidden;
+    padding: 2px;
+    background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--c2) 70%, var(--brand)));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--brand) 25%, transparent);
   }
   .avatar img {
     width: 100%;
     height: 100%;
+    border-radius: 50%;
     object-fit: cover;
-    border: 1px solid var(--border-strong);
+    border: 2px solid var(--bg-elevated);
     transition: transform var(--transition);
   }
   .avatar:hover img { transform: scale(1.06); }
@@ -166,60 +231,73 @@ const pad = (n: number) => String(n).padStart(2, '0');
     transform: translateX(-50%) translateY(2px);
   }
   .hero__text { min-width: 0; }
-  .hero__line { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+  .hero__line { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
   .hero__brand {
     font-family: var(--font-serif);
-    font-size: var(--fs-md);
+    font-size: 1.35rem;
     font-weight: 600;
+    letter-spacing: 0.02em;
     color: var(--text);
   }
   .hero__brand:hover { color: var(--brand); }
   .hero__eyebrow {
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     font-size: var(--fs-xs);
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-soft);
   }
   .hero__tagline {
     font-size: var(--fs-sm);
     color: var(--text-soft);
-    margin: 0.2rem 0 0;
+    margin: 0.22rem 0 0;
   }
-  .hero__links { display: flex; align-items: center; gap: 1.1rem; flex-shrink: 0; }
-  .hero__links a {
+  .hero__links { display: flex; align-items: center; gap: 0.55rem; flex-shrink: 0; }
+  .hero__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.36rem 0.78rem;
+    border-radius: 999px;
     font-size: var(--fs-xs);
-    font-weight: 500;
-    color: var(--text-muted);
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid transparent;
-    transition: color var(--transition), border-color var(--transition);
+    font-weight: 600;
+    color: var(--text-soft);
+    background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+    border: 1px solid var(--border);
+    transition: color var(--transition), border-color var(--transition), background var(--transition), transform var(--transition);
   }
-  .hero__links a:hover { color: var(--brand); border-bottom-color: var(--brand); }
+  .hero__pill:hover {
+    color: var(--brand);
+    border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+    background: var(--brand-soft);
+    transform: translateY(-1px);
+  }
 
-  /* ---------- 嵌入式内容卡片：上移叠在背景横幅下沿（参照 Fuwari） ---------- */
+  /* ---------- 主内容纸张卡片：与容器对齐、全圆角收口 ---------- */
   .home-sheet {
     position: relative;
     z-index: 2;
-    /* 负上边距轻微上移叠住横幅下沿（嵌入感），负左右边距让卡片左右出血到容器边缘 */
-    margin: clamp(-1.25rem, -2vh, -0.5rem) calc(-1 * var(--space-page)) 0;
-    padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 0;
+    margin-top: 1.25rem;
+    padding: clamp(1.5rem, 3.8vw, 2.4rem);
     background: var(--bg-elevated);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.12);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
   }
   .home-sheet > .block:first-child { margin-top: 0; }
 
-  .block { margin-top: 2rem; }
+  .block { margin-top: 2.5rem; }
   .section-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 1rem;
+    margin-bottom: 1.15rem;
     border-bottom: 1px solid var(--border);
-    padding-bottom: 0.5rem;
+    padding-bottom: 0.55rem;
   }
-  .section-head h2 { margin: 0; font-size: 1.5rem; }
-  .section-head__more { font-size: 0.9rem; }
+  .section-head h2 { margin: 0; font-size: 1.4rem; letter-spacing: 0.01em; }
+  .section-head__star { color: var(--brand); margin-right: 0.15rem; }
+  .section-head__more { font-size: 0.88rem; color: var(--text-soft); }
+  .section-head__more:hover { color: var(--brand); }
 
   /* ---------- 滚动渐显 ---------- */
   .reveal {
@@ -232,38 +310,46 @@ const pad = (n: number) => String(n).padStart(2, '0');
     .reveal { opacity: 1; transform: none; }
   }
 
-  /* ---------- 精选：左大卡 + 右侧列表 ---------- */
+  /* ---------- 精选：左大卡 + 右侧缩略图列表 ---------- */
   .featured {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     gap: 1.6rem;
     align-items: stretch;
   }
   .featured__main { display: block; color: inherit; min-width: 0; }
+  .featured__cover {
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
   .featured__cover :global(.cover) {
     aspect-ratio: 16 / 9;
-    transition: transform var(--transition);
+    border-radius: 0;
+    transition: transform 320ms var(--ease);
   }
-  .featured__main:hover .featured__cover :global(.cover) { transform: scale(1.015); }
+  .featured__main:hover .featured__cover :global(.cover) { transform: scale(1.03); }
   .featured__meta {
     display: flex;
     align-items: baseline;
     gap: 0.7rem;
-    margin: 0.8rem 0 0.3rem;
+    margin: 0.85rem 0 0.35rem;
     font-size: 0.82rem;
     color: var(--text-muted);
   }
   .featured__cat { font-weight: 700; color: var(--c2); }
   .featured__title {
     font-family: var(--font-serif);
-    font-size: 1.45rem;
-    margin: 0 0 0.4rem;
-    line-height: 1.4;
+    font-size: 1.42rem;
+    margin: 0 0 0.45rem;
+    line-height: 1.38;
+    transition: color var(--transition);
   }
   .featured__main:hover .featured__title { color: var(--brand); }
   .featured__desc {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -273,35 +359,58 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .featured__side {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.55rem;
   }
   .featured-item {
     flex: 1;
     display: flex;
     gap: 0.85rem;
     align-items: center;
-    padding: 0.45rem 0.4rem;
-    border-radius: var(--radius);
+    padding: 0.5rem 0.55rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
     color: inherit;
-    transition: background var(--transition);
+    transition: background var(--transition), border-color var(--transition), transform var(--transition);
   }
-  .featured-item:hover { background: var(--surface-2); }
-  .featured-item__thumb { flex: 0 0 108px; }
-  .featured-item__body { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .featured-item:hover {
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+  .featured-item__thumb {
+    flex: 0 0 112px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .featured-item__thumb :global(.cover) {
+    border-radius: 0;
+    transition: transform 280ms var(--ease);
+  }
+  .featured-item:hover .featured-item__thumb :global(.cover) { transform: scale(1.06); }
+  .featured-item__body { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
   .featured-item__title {
     font-family: var(--font-serif);
     font-weight: 600;
-    font-size: 0.98rem;
-    line-height: 1.45;
+    font-size: 0.96rem;
+    line-height: 1.42;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    transition: color var(--transition);
   }
   .featured-item:hover .featured-item__title { color: var(--brand); }
-  .featured-item__date { font-size: 0.8rem; color: var(--text-muted); }
+  .featured-item__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .featured-item__cat { color: var(--c2); font-weight: 600; }
+  .featured-item__date { color: var(--text-muted); }
 
-  /* ---------- 最新文章：日期左 · 标题中 · 分类右 ---------- */
+  /* ---------- 最新文章：日期左 · 标题中 · 分类徽标右 ---------- */
   .post-list {
     list-style: none;
     margin: 0;
@@ -311,12 +420,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .post-row__link {
     display: flex;
     align-items: center;
-    gap: 1.4rem;
-    padding: 1rem 0.3rem;
+    gap: 1.3rem;
+    padding: 0.9rem 0.65rem;
+    margin-inline: -0.65rem;
+    border-radius: var(--radius-sm);
     color: inherit;
     transition: background var(--transition);
   }
-  .post-row__link:hover { color: inherit; }
+  .post-row__link:hover {
+    color: inherit;
+    background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+  }
   .post-row__link:hover .post-row__title { color: var(--brand); }
   .post-row__date {
     flex: 0 0 3.6rem;
@@ -325,11 +439,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
     line-height: 1.3;
   }
   .post-row__md {
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .post-row__y { font-size: 0.75rem; color: var(--text-muted); }
+  .post-row__y { font-size: 0.74rem; color: var(--text-muted); }
   .post-row__body {
     flex: 1;
     min-width: 0;
@@ -339,32 +453,36 @@ const pad = (n: number) => String(n).padStart(2, '0');
   }
   .post-row__title {
     font-family: var(--font-serif);
-    font-size: 1.08rem;
+    font-size: 1.06rem;
     font-weight: 600;
     line-height: 1.45;
     transition: color var(--transition);
   }
   .post-row__desc {
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .post-row__cat {
     flex: 0 0 auto;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--c2);
+    padding: 0.16rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--c2) 82%, var(--text));
+    background: color-mix(in srgb, var(--c2) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c2) 26%, transparent);
   }
-  @media (max-width: 640px) {
+  @media (max-width: 720px) {
     .featured { grid-template-columns: 1fr; }
     .post-row__link { gap: 0.9rem; }
     .post-row__cat { display: none; }
     .post-row__desc { display: none; }
   }
-  @media (max-width: 480px) {
-    .hero__inner { flex-direction: column; align-items: flex-start; gap: 1rem; }
-    .hero__avatar { align-self: flex-start; }
+  @media (max-width: 520px) {
+    .hero__inner { padding: 0.85rem 1rem; }
+    .home-sheet { padding: 1.25rem 1rem; }
   }
 </style>
 

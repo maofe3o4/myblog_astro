@@ -28,7 +28,7 @@ const searchIndex = (await getPosts()).map((p) => {
   <div class="container">
     <div class="navbar">
       <a href="/" class="brand" aria-label={SITE.name}>
-        <img src="/favicon.svg" alt="" width="26" height="26" />
+        <img src="/favicon.png" alt="" width="26" height="26" />
         <span class="brand__name">{SITE.name}</span>
       </a>
 
@@ -87,7 +87,7 @@ const searchIndex = (await getPosts()).map((p) => {
   }
   .site-header .container { pointer-events: auto; }
 
-  /* ---------- 玻璃胶囊导航栏（宽度自适应内容） ---------- */
+  /* ---------- 真·毛玻璃胶囊导航栏（宽度自适应内容） ---------- */
   .navbar {
     display: flex;
     align-items: center;
@@ -98,21 +98,29 @@ const searchIndex = (await getPosts()).map((p) => {
     max-width: 100%;
     margin-inline: auto;
     border-radius: 999px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
-    transition: max-width var(--transition);
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    transition: max-width var(--transition), background var(--transition), box-shadow var(--transition);
   }
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.5rem;
     color: var(--text);
     font-weight: 700;
     flex-shrink: 0;
   }
+  .brand img {
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    transition: transform var(--transition);
+  }
+  .brand:hover img { transform: scale(1.06); }
   .brand:hover { color: var(--text); }
-  .brand__name { font-family: var(--font-serif); font-size: 1.15rem; }
+  .brand__name { font-family: var(--font-serif); font-size: 1.12rem; letter-spacing: 0.02em; }
 
   .nav {
     position: relative;
