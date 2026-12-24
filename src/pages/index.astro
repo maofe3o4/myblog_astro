@@ -14,41 +14,34 @@ const fmtFull = (d: Date) =>
   d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
 const pad = (n: number) => String(n).padStart(2, '0');
 
-const ICONS: Record<string, string> = {
-  github: '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12.3c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.6-3.9-1.6-.5-1.4-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.6 4.4 18.6 4.7 18.6 4.7c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6a11.6 11.6 0 0 0 7.9-10.9A11.5 11.5 0 0 0 12 .5z"/></svg>',
-  mail: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
-  bilibili: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="m7.5 3.5 2.5 3.5M16.5 3.5 14 7"/><path d="M9 12v2.5M15 12v2.5"/></svg>',
-  twitter: '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M21.6 3h-3.4l-4.2 5.6L8.9 3H3l7.3 9.5L3.4 21h3.5l4.6-6.1 4.4 6.1H21l-7.7-10.3L21.6 3z"/></svg>',
-  rss: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>',
-};
 ---
 
 <BaseLayout>
-  <!-- ============ Hero：左头像 + 右文案（紧凑横排，参照参考样式） ============ -->
+  <!-- ============ Hero：单行署名 + 一句话签名 + 细分割线 ============ -->
   <section class="hero">
     <div class="hero__inner">
-      <div class="hero__avatar">
-        <a href="/about" class="avatar" aria-label={PROFILE.nickname}>
-          <img src={PROFILE.avatar} alt={PROFILE.nickname} width="96" height="96" />
-          <span class="avatar__ring" aria-hidden="true"></span>
-        </a>
-        {/* 悬停头像时显示的文字（内容来自设置面板，运行时注入） */}
-        <span class="avatar__tip" id="avatar-tip" hidden>邪王真眼，在此睁眼！</span>
-      </div>
-
-      <div class="hero__text">
-        <p class="hero__eyebrow">{PROFILE.eyebrow}</p>
-        <h1 class="hero__title">{SITE.name}</h1>
-        <p class="hero__tagline">{PROFILE.signature}</p>
-        <div class="hero__actions">
-          <nav class="hero__links" aria-label="外链">
-            {PROFILE.links.map((l) => (
-              <a href={l.href} class="hero__link" title={l.label} aria-label={l.label} target="_blank" rel="noopener">
-                <span set:html={ICONS[l.icon] ?? ICONS.github} />
-              </a>
-            ))}
-          </nav>
+      <div class="hero__row">
+        <div class="hero__identity">
+          <span class="hero__avatar">
+            <a href="/about" class="avatar" aria-label={PROFILE.nickname}>
+              <img src={PROFILE.avatar} alt={PROFILE.nickname} width="40" height="40" />
+            </a>
+            {/* 悬停头像时显示的文字（内容来自设置面板，运行时注入） */}
+            <span class="avatar__tip" id="avatar-tip" hidden>邪王真眼，在此睁眼！</span>
+          </span>
+          <div class="hero__text">
+            <div class="hero__line">
+              <a href="/about" class="hero__brand">{SITE.name}</a>
+              <span class="hero__eyebrow">{PROFILE.eyebrow}</span>
+            </div>
+            <p class="hero__tagline">{PROFILE.signature}</p>
+          </div>
         </div>
+        <nav class="hero__links" aria-label="外链">
+          {PROFILE.links.map((l) => (
+            <a href={l.href} title={l.label} target="_blank" rel="noopener">{l.label}</a>
+          ))}
+        </nav>
       </div>
     </div>
   </section>
@@ -119,176 +112,89 @@ const ICONS: Record<string, string> = {
 </BaseLayout>
 
 <style>
-  /* ---------- Hero：左头像 + 右文案，紧凑横排 ---------- */
+  /* ---------- Hero：单行署名 + 一句话签名 + 细分割线 ---------- */
   .hero {
     position: relative;
-    padding: clamp(1.75rem, 5vw, 3rem) 0 clamp(1.75rem, 3.5vw, 2.5rem);
-    overflow: hidden;
+    padding: clamp(1.5rem, 3.5vw, 2.25rem) 0 0;
   }
-  /* 夜空辉光（极轻，仅添一点氛围，不在背景上打出亮块） */
-  .hero::before {
-    content: "";
-    position: absolute;
-    inset: -18% -6% -6%;
-    z-index: -1;
-    background:
-      radial-gradient(ellipse 55% 60% at 30% 10%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 70%),
-      radial-gradient(ellipse 40% 45% at 75% 30%, color-mix(in srgb, var(--c3) 5%, transparent), transparent 70%);
-    pointer-events: none;
-  }
-  .hero__inner {
+  .hero__inner { border-bottom: 1px solid var(--border); padding-bottom: clamp(1.1rem, 2.5vw, 1.5rem); }
+  .hero__row {
     display: flex;
     align-items: center;
-    gap: clamp(1.2rem, 3.5vw, 2.2rem);
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
   }
-  .hero__text { min-width: 0; }
-
-  /* 分层入场动画 */
-  .hero__avatar { animation: hero-in-left 0.7s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
-  .hero__text > * { animation: hero-in 0.65s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
-  .hero__text > *:nth-child(1) { animation-delay: 0.1s; }
-  .hero__text > *:nth-child(2) { animation-delay: 0.2s; }
-  .hero__text > *:nth-child(3) { animation-delay: 0.3s; }
-  .hero__text > *:nth-child(4) { animation-delay: 0.4s; }
-  @keyframes hero-in {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes hero-in-left {
-    from { opacity: 0; transform: translateX(-18px) scale(0.92); }
-    to { opacity: 1; transform: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero__avatar, .hero__text > * { animation: none; }
-  }
-
-  /* ---------- 头像（悬停显示设置中的文字） ---------- */
-  .hero__avatar {
-    position: relative;
-    flex-shrink: 0;
-  }
+  .hero__identity { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+  .hero__avatar { position: relative; flex-shrink: 0; }
   .avatar {
-    position: relative;
     display: block;
-    width: 96px;
-    height: 96px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
+    overflow: hidden;
   }
   .avatar img {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
     object-fit: cover;
-    border: 2px solid color-mix(in srgb, var(--border-strong) 60%, transparent);
-    transition: transform var(--transition), box-shadow var(--transition);
+    border: 1px solid var(--border-strong);
+    transition: transform var(--transition);
   }
-  .avatar:hover img {
-    transform: scale(1.06);
-    box-shadow: 0 8px 28px color-mix(in srgb, var(--brand) 35%, transparent);
-  }
-  /* 外圈微光环 */
-  .avatar__ring {
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
-    border: 1px dashed color-mix(in srgb, var(--brand) 40%, transparent);
-    animation: avatar-ring 14s linear infinite;
-  }
-  @keyframes avatar-ring { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) {
-    .avatar__ring { animation: none; }
-  }
+  .avatar:hover img { transform: scale(1.06); }
   .avatar__tip {
     position: absolute;
-    top: calc(100% + 0.55rem);
+    top: calc(100% + 0.5rem);
     left: 50%;
     transform: translateX(-50%);
     white-space: nowrap;
-    padding: 0.32rem 0.75rem;
+    padding: 0.3rem 0.7rem;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: #ffe9c4;
-    background: rgba(30, 27, 56, 0.92);
+    background: rgba(20, 24, 34, 0.94);
     border: 1px solid color-mix(in srgb, var(--c2) 45%, transparent);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    transition: opacity var(--transition), transform var(--transition);
     z-index: 5;
-  }
-  .avatar__tip::before {
-    content: "";
-    position: absolute;
-    top: -4px;
-    left: 50%;
-    width: 7px;
-    height: 7px;
-    transform: translateX(-50%) rotate(45deg);
-    background: inherit;
-    border-left: 1px solid color-mix(in srgb, var(--c2) 45%, transparent);
-    border-top: 1px solid color-mix(in srgb, var(--c2) 45%, transparent);
   }
   .hero__avatar:hover .avatar__tip,
   .hero__avatar:focus-within .avatar__tip {
     opacity: 1;
     transform: translateX(-50%) translateY(2px);
   }
-
-  /* ---------- 文案区 ---------- */
-  .hero__eyebrow {
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    font-size: 0.74rem;
+  .hero__text { min-width: 0; }
+  .hero__line { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+  .hero__brand {
+    font-family: var(--font-serif);
+    font-size: var(--fs-md);
     font-weight: 600;
-    color: color-mix(in srgb, var(--c2) 85%, var(--text));
-    margin: 0 0 0.35rem;
+    color: var(--text);
   }
-  .hero__title {
-    font-size: clamp(2.2rem, 6.5vw, 3.4rem);
-    font-style: italic;
-    margin: 0 0 0.3rem;
-    letter-spacing: 0.01em;
-    background: linear-gradient(120deg, var(--c1), var(--c3) 45%, var(--c4));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+  .hero__brand:hover { color: var(--brand); }
+  .hero__eyebrow {
+    letter-spacing: 0.14em;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-muted);
   }
   .hero__tagline {
-    font-size: 1rem;
+    font-size: var(--fs-sm);
     color: var(--text-soft);
-    margin: 0 0 1.1rem;
-    white-space: nowrap; /* 签名一行展示；窄屏媒体查询中放开，避免横向溢出 */
+    margin: 0.2rem 0 0;
   }
-  @media (max-width: 720px) {
-    .hero__tagline { white-space: normal; }
-  }
-  .hero__actions {
-    display: flex;
-    align-items: center;
-    gap: 1.1rem;
-    flex-wrap: wrap;
-  }
-  /* ---------- 外链图标行 ---------- */
-  .hero__links {
-    display: flex;
-    gap: 0.5rem;
-  }
-  .hero__link {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+  .hero__links { display: flex; align-items: center; gap: 1.1rem; flex-shrink: 0; }
+  .hero__links a {
+    font-size: var(--fs-xs);
+    font-weight: 500;
     color: var(--text-muted);
-    border: 1px solid var(--border);
-    transition: color var(--transition), border-color var(--transition), transform var(--transition), background var(--transition);
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: color var(--transition), border-color var(--transition);
   }
-  .hero__link:hover {
-    color: var(--brand);
-    border-color: color-mix(in srgb, var(--brand) 50%, transparent);
-    background: var(--surface-2);
-    transform: translateY(-2px);
-  }
+  .hero__links a:hover { color: var(--brand); border-bottom-color: var(--brand); }
 
   /* ---------- 嵌入式内容卡片：上移叠在背景横幅下沿（参照 Fuwari） ---------- */
   .home-sheet {
@@ -318,8 +224,8 @@ const ICONS: Record<string, string> = {
   /* ---------- 滚动渐显 ---------- */
   .reveal {
     opacity: 0;
-    transform: translateY(22px);
-    transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 0.9, 0.3, 1);
+    transform: translateY(8px);
+    transition: opacity var(--enter), transform var(--enter);
   }
   .reveal.is-visible { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) {

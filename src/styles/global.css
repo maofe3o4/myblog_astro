@@ -75,7 +75,9 @@
   --wide-width: 1100px;
 
   --header-h: 64px;
-  --transition: 160ms cubic-bezier(0.2, 0, 0, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --transition: 160ms var(--ease);
+  --enter: 320ms ease-out;
 }
 
 /* ---------- 2. 深色主题（冷石墨阶梯） ---------- */
@@ -138,7 +140,7 @@ html {
    现改为在 astro:page-load 时由 JS 给 #main 加 .is-entering 重放本动画（纯位移+淡入，无缩放、无残留）。 */
 @media (prefers-reduced-motion: no-preference) {
   #main.is-entering {
-    animation: contentIn 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: contentIn var(--enter) both;
   }
   @keyframes contentIn {
     from { opacity: 0; transform: translateY(16px); }
@@ -300,9 +302,8 @@ th { background: var(--surface-2); }
 /* 全局错峰入场：列表/卡片/区块加 class="reveal"，可选 style="--i:n" 控错峰 */
 .reveal {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-  transition-delay: calc(var(--i, 0) * 55ms);
+  transform: translateY(8px);
+  transition: opacity var(--enter), transform var(--enter);
 }
 .reveal.is-visible { opacity: 1; transform: none; }
 

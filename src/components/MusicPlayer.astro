@@ -201,7 +201,7 @@ import { MUSIC } from '../site.config';
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
     color: #f1f1f4;
     transform-origin: bottom right;
-    animation: music-pop 0.28s cubic-bezier(0.34, 1.3, 0.64, 1);
+    animation: music-pop var(--enter);
   }
   /* hidden 属性必须真正隐藏面板：否则 author 的 display:flex 会盖过浏览器默认的 [hidden]{display:none} */
   .music__panel[hidden] { display: none !important; }
@@ -211,7 +211,7 @@ import { MUSIC } from '../site.config';
   }
   /* 收起动画：缩回右下角圆形专辑 */
   .music__panel.is-closing {
-    animation: music-shrink 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: music-shrink var(--transition) forwards;
     pointer-events: none;
   }
   @keyframes music-shrink {
@@ -251,7 +251,7 @@ import { MUSIC } from '../site.config';
     height: 4px;
     border-radius: 2px;
     background: #f5825f;
-    transition: height 0.2s;
+    transition: height var(--transition);
   }
   .music.is-playing .music__wave i { animation: music-wave 0.9s ease-in-out infinite; }
   .music.is-playing .music__wave i:nth-child(1) { animation-delay: 0s; }
@@ -276,7 +276,7 @@ import { MUSIC } from '../site.config';
     background: transparent;
     color: #9a9aa5;
     cursor: pointer;
-    transition: color 0.2s, background 0.2s;
+    transition: color var(--transition), background var(--transition);
   }
   .music__min:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
   /* 关闭按钮：醒目的圆形描边钮（参照参考图右上角） */
@@ -291,7 +291,7 @@ import { MUSIC } from '../site.config';
     color: #d6d6de;
     cursor: pointer;
     margin-left: 0.15rem;
-    transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+    transition: color var(--transition), border-color var(--transition), background var(--transition), transform var(--transition);
   }
   .music__close:hover {
     color: #fff;
@@ -343,7 +343,7 @@ import { MUSIC } from '../site.config';
     background: transparent;
     color: #9a9aa5;
     cursor: pointer;
-    transition: color 0.2s, transform 0.2s;
+    transition: color var(--transition), transform var(--transition);
   }
   .music__like:hover { color: #f5825f; transform: scale(1.1); }
   .music__like.is-on { color: #f5825f; }
@@ -405,7 +405,7 @@ import { MUSIC } from '../site.config';
     background: transparent;
     color: #cfcfd6;
     cursor: pointer;
-    transition: color 0.2s, transform 0.2s;
+    transition: color var(--transition), transform var(--transition);
   }
   .music__ctl:hover { color: #fff; transform: scale(1.08); }
   .music__ctl.is-on { color: #f5825f; }
@@ -429,7 +429,7 @@ import { MUSIC } from '../site.config';
     color: #fff;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(239, 109, 75, 0.42);
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition: transform var(--transition), box-shadow var(--transition);
   }
   .music__play:hover { transform: scale(1.06); box-shadow: 0 8px 26px rgba(239, 109, 75, 0.55); }
   .music__play:active { transform: scale(0.98); }
@@ -482,7 +482,7 @@ import { MUSIC } from '../site.config';
     padding: 0.42rem 0.5rem;
     border-radius: 10px;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background var(--transition);
   }
   .music__row:hover { background: rgba(255, 255, 255, 0.06); }
   .music__row.is-active { background: rgba(245, 130, 95, 0.14); }
