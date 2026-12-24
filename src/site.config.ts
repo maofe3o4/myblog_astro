@@ -112,7 +112,7 @@ export const SETTINGS_DEFAULTS = {
   /** 特效强度 1（弱）~ 5（强） */
   bgIntensity: 3,
   /** 鼠标悬停头像时显示的文字 */
-  avatarTip: '邪王真眼，在此睁眼！',
+  avatarTip: 'Hello world！',
   /** 文字风格：serif（衬线标题）| sans（全无衬线现代风） */
   fontStyle: 'serif',
   /** 主题主色色相：0~360（HSL 色相，默认 211 ≈ 邪王真眼·苍蓝） */

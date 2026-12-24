@@ -303,7 +303,7 @@ import { SETTINGS_DEFAULTS } from '../site.config';
 
     // 各设置项
     tipInput?.addEventListener('change', () => {
-      saveSettings({ avatarTip: tipInput.value.trim() || '邪王真眼，在此睁眼！' });
+      saveSettings({ avatarTip: tipInput.value.trim() || 'Hello world！' });
     });
     rainBtn.addEventListener('click', () => {
       saveSettings({ bgRain: rainBtn.getAttribute('aria-checked') !== 'true' });

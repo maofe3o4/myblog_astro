@@ -21,7 +21,7 @@ export const SETTINGS_EVENT = 'sf-settings-change';
 export const DEFAULT_SETTINGS: Settings = {
   bgRain: true,
   bgIntensity: 3,
-  avatarTip: '邪王真眼，在此睁眼！',
+  avatarTip: 'Hello world！',
   fontStyle: 'serif',
   accentHue: 211,
 };

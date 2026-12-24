@@ -27,7 +27,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
               <img src={PROFILE.avatar} alt={PROFILE.nickname} width="40" height="40" />
             </a>
             {/* 悬停头像时显示的文字（内容来自设置面板，运行时注入） */}
-            <span class="avatar__tip" id="avatar-tip" hidden>邪王真眼，在此睁眼！</span>
+            <span class="avatar__tip" id="avatar-tip">Hello world！</span>
           </span>
           <div class="hero__text">
             <div class="hero__line">
@@ -377,7 +377,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     const tip = document.getElementById('avatar-tip');
     if (tip && !tip.dataset.bound) {
       tip.dataset.bound = '1';
-      const sync = (text: string) => { tip.textContent = text || '邪王真眼，在此睁眼！'; };
+      const sync = (text: string) => { tip.textContent = text || 'Hello world！'; };
       sync(loadSettings().avatarTip);
       window.addEventListener(SETTINGS_EVENT, (e) => {
         sync((e as CustomEvent<{ avatarTip: string }>).detail.avatarTip);
