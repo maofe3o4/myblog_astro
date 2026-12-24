@@ -54,13 +54,27 @@ try {
     object-fit: cover;
     filter: saturate(1.08) brightness(0.94) contrast(1.02);
   }
-  /* 电影感暗角（轻量，仅顶部略压暗保证文字可读，底部留过渡） */
+  /* 主题感知遮罩：顶部横幅承载白色/深色标题，必须保证文字对比度。
+     浅色主题用页面底色提亮，深色主题用深蓝压暗，底部均渐隐回页面底色。 */
   .bg-vignette {
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(ellipse at 50% 30%, transparent 55%, rgba(6, 8, 20, 0.18) 100%),
-      linear-gradient(180deg, rgba(6, 8, 20, 0.14), rgba(6, 8, 20, 0.04) 48%, rgba(6, 8, 20, 0.3));
+      radial-gradient(ellipse at 50% 30%, transparent 50%, color-mix(in srgb, var(--bg) 22%, transparent) 100%),
+      linear-gradient(180deg,
+        color-mix(in srgb, var(--bg) 76%, transparent),
+        color-mix(in srgb, var(--bg) 44%, transparent) 45%,
+        color-mix(in srgb, var(--bg) 8%, transparent) 78%,
+        color-mix(in srgb, var(--bg) 32%, transparent));
+  }
+  :root[data-theme='dark'] .bg-vignette {
+    background:
+      radial-gradient(ellipse at 50% 30%, transparent 50%, rgba(3, 5, 14, 0.35) 100%),
+      linear-gradient(180deg,
+        rgba(6, 9, 22, 0.78),
+        rgba(6, 9, 22, 0.56) 42%,
+        rgba(6, 9, 22, 0.18) 76%,
+        rgba(6, 9, 22, 0.38));
   }
   /* 细微胶片颗粒，增加质感（非平涂） */
   .bg-grain {

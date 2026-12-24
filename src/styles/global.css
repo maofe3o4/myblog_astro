@@ -326,6 +326,10 @@ th { background: var(--surface-2); }
 .soft { color: var(--text-soft); }
 .text-center { text-align: center; }
 
+/* 顶部横幅上的页面标题区：次要文字提亮一档，避免在背景图上发虚 */
+.page-head .muted,
+.page-head .page-meta { color: var(--text-soft); }
+
 /* ---------- 主题切换：从点击处圆形展开（View Transition） ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
