@@ -15,65 +15,84 @@
   --c5: #4caf87; /* 翠 · 青绿       */
   --c6: #5b6cc4; /* 夜 · 靛         */
 
-  /* 品牌主色：由「主题主色色相」滑块驱动（HSL 色相，默认 211 ≈ 邪王真眼·苍蓝） */
+  /* 品牌主色：由「主题主色色相」滑块驱动，收敛饱和度 */
   --accent-hue: 211;
-  --brand: hsl(var(--accent-hue, 211) 62% 53%);
-  --brand-soft: color-mix(in srgb, var(--brand) 14%, transparent);
+  --brand: hsl(var(--accent-hue, 211) 52% 55%);
+  --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
+  --gold: #d9a441;
 
-  /* 浅色主题（白昼）表面与文字 */
-  --bg: #f7f6fb;
+  /* 浅色主题（暖白纸感）中性阶梯 */
+  --bg: #faf9f6;
   --bg-elevated: #ffffff;
   --surface: #ffffff;
-  --surface-2: #efecf6;
-  --text: #232038;
-  --text-soft: #4a4760;
-  --text-muted: #8b88a0;
-  --border: #e4e0ee;
-  --border-strong: #d3cde2;
+  --surface-2: #f2f0ea;
+  --text: #1a1d26;
+  --text-soft: #4a5162;
+  --text-muted: #858d9e;
+  --border: rgba(20, 24, 40, 0.09);
+  --border-strong: rgba(20, 24, 40, 0.16);
 
-  /* 排版 */
-  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, "Times New Roman", serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* 字阶：7 档（12 / 14 / 16 / 20 / 26 / 34 / 44） */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 16px;
+  --fs-md: 1.25rem;
+  --fs-lg: 1.625rem;
+  --fs-xl: 2.125rem;
+  --fs-2xl: 2.75rem;
 
-  --fs-base: 17px;
-  --lh-base: 1.75;
+  /* 间距刻度：8px 基准 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
 
-  /* 间距与圆角 */
-  --space-page: clamp(1.25rem, 4vw, 3rem);
+  /* 排版：西文/代码自托管；中文标题按需 CDN 加载 Noto Serif SC，正文用系统优质无衬线 */
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --lh-base: 1.8;
+
+  /* 圆角三档 */
   --radius-sm: 8px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  --radius: 16px;
+  --radius-lg: 16px;
 
-  /* 阴影 */
-  --shadow-sm: 0 1px 2px rgba(35, 32, 56, 0.06);
-  --shadow: 0 6px 24px rgba(35, 32, 56, 0.08);
-  --shadow-lg: 0 18px 48px rgba(35, 32, 56, 0.12);
+  /* 阴影：收敛为轻层次 */
+  --shadow-sm: 0 1px 2px rgba(13, 16, 23, 0.05);
+  --shadow: 0 4px 18px rgba(13, 16, 23, 0.07);
+  --shadow-lg: 0 12px 36px rgba(13, 16, 23, 0.10);
 
   /* 布局 */
-  --content-width: 720px;
+  --space-page: clamp(1.25rem, 4vw, 3rem);
+  --content-width: 680px;
   --wide-width: 1100px;
 
   --header-h: 64px;
-  --transition: 180ms ease;
+  --transition: 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* ---------- 2. 深色主题（暗夜黑，中性色调不偏紫） ---------- */
+/* ---------- 2. 深色主题（冷石墨阶梯） ---------- */
 :root[data-theme="dark"] {
-  --bg: #0f1115;
-  --bg-elevated: #16181d;
-  --surface: #16181d;
-  --surface-2: #1e2128;
-  --text: #e8eaf0;
-  --text-soft: #c2c6d0;
-  --text-muted: #878c9a;
-  --border: #292c34;
-  --border-strong: #3c404b;
-  --brand-soft: color-mix(in srgb, var(--brand) 22%, transparent);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --bg: #0d1017;
+  --bg-elevated: #141923;
+  --surface: #141923;
+  --surface-2: #1b2230;
+  --text: #e9edf5;
+  --text-soft: #aeb7c9;
+  --text-muted: #7c869c;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --brand-soft: color-mix(in srgb, var(--brand) 18%, transparent);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.50);
 }
 
 /* 深色下弱化页面光斑：只保留主题色晕（去紫色光斑） */
@@ -167,9 +186,9 @@ h1, h2, h3, h4 {
   color: var(--text);
   margin: 1.6em 0 0.6em;
 }
-h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); margin-top: 0; }
-h2 { font-size: clamp(1.4rem, 3.5vw, 1.8rem); }
-h3 { font-size: 1.3rem; }
+h1 { font-size: clamp(var(--fs-xl), 5vw, var(--fs-2xl)); margin-top: 0; }
+h2 { font-size: clamp(var(--fs-md), 3.5vw, var(--fs-lg)); }
+h3 { font-size: var(--fs-md); }
 
 p { margin: 0 0 1.1em; }
 
@@ -291,18 +310,18 @@ th { background: var(--surface-2); }
   display: inline-block;
   padding: 0.2em 0.7em;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--fs-xs);
+  font-weight: 500;
   line-height: 1.6;
   text-decoration: none;
-  color: var(--tag-color, var(--brand));
-  background: color-mix(in srgb, var(--tag-color, var(--brand)) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tag-color, var(--brand)) 30%, transparent);
-  transition: background var(--transition);
+  color: color-mix(in srgb, var(--tag-color, var(--brand)) 72%, var(--text));
+  background: color-mix(in srgb, var(--tag-color, var(--brand)) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tag-color, var(--brand)) 24%, transparent);
+  transition: background var(--transition), color var(--transition);
 }
 .tag:hover {
-  color: var(--tag-color, var(--brand));
-  background: color-mix(in srgb, var(--tag-color, var(--brand)) 22%, transparent);
+  color: color-mix(in srgb, var(--tag-color, var(--brand)) 88%, var(--text));
+  background: color-mix(in srgb, var(--tag-color, var(--brand)) 22%, var(--surface));
 }
 
 /* 标签循环配色：通过 data-index 取值（0-5 映射到六色星辉） */
@@ -329,6 +348,9 @@ th { background: var(--surface-2); }
 /* 顶部横幅上的页面标题区：次要文字提亮一档，避免在背景图上发虚 */
 .page-head .muted,
 .page-head .page-meta { color: var(--text-soft); }
+
+/* 日期 / 排名 / 计数等数字统一等宽，列表对齐更利落 */
+time, .post-card__date, .hot-item__rank, .hot-item__stars, .hot-item__meta { font-variant-numeric: tabular-nums; }
 
 /* ---------- 主题切换：从点击处圆形展开（View Transition） ---------- */
 ::view-transition-old(root),

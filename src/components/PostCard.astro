@@ -53,15 +53,8 @@ const dateStr = pubDate.toLocaleDateString('zh-CN', {
     overflow: hidden;
     transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   }
-  .post-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow);
-    border-color: var(--border-strong);
-  }
-  .post-card--featured {
-    border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 18%, transparent);
-  }
+  .post-card:hover { border-color: var(--brand); }
+  .post-card--featured { border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); }
   .post-card__link { color: inherit; display: block; }
   .post-card__link:hover { color: inherit; }
   .post-card__cover { position: relative; overflow: hidden; }
@@ -88,8 +81,7 @@ const dateStr = pubDate.toLocaleDateString('zh-CN', {
     font-size: 0.74rem;
     font-weight: 600;
     color: #fff;
-    background: rgba(20, 18, 42, 0.55);
-    backdrop-filter: blur(4px);
+    background: rgba(13, 16, 23, 0.84);
   }
   .post-card__body { padding: 1.1rem 1.3rem 1.3rem; }
   .post-card__head { margin-bottom: 0.4rem; }
