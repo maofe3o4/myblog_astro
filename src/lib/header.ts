@@ -14,12 +14,18 @@ type SearchItem = {
 
 export function initHeader(): void {
   // ---------- 内容入场：每次 astro:page-load 给 #main 重放 .is-entering ----------
+  // 动画结束后移除 .is-entering，避免 animation: both 在部分浏览器中影响子元素 position: fixed 锚定视口
   const entranceMain = () => {
     const main = document.getElementById('main');
     if (!main) return;
     main.classList.remove('is-entering');
     void main.offsetWidth; // 强制重排以重放动画
     main.classList.add('is-entering');
+    main.addEventListener(
+      'animationend',
+      () => main.classList.remove('is-entering'),
+      { once: true }
+    );
   };
 
   // ---------- 主题切换：从点击处圆形展开 ----------

@@ -111,11 +111,15 @@ import { MUSIC } from '../site.config';
         <p class="music__status" id="music-status" hidden></p>
       </div>
 
-      {/* 右下角触发按钮：圆形专辑封面，播放时旋转 */}
+      {/* 右下角触发按钮：圆形专辑封面 + 外圈播放进度环，播放时旋转 */}
       <button class="music__btn" id="music-toggle" type="button" aria-label="打开音乐播放器" aria-expanded="false" aria-controls="music-panel" title="音乐">
+        <svg class="music__ring" viewBox="0 0 60 60" aria-hidden="true">
+          <circle class="music__ring-track" cx="30" cy="30" r="28" />
+          <circle class="music__ring-bar" id="music-ring-bar" cx="30" cy="30" r="28" />
+        </svg>
         <img class="music__fab-cover" id="music-fab-cover" alt="" hidden />
         <span class="music__icon" id="music-fab-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18V5l10-2v13" />
             <circle cx="6" cy="18" r="3" />
             <circle cx="16" cy="16" r="3" />
@@ -139,67 +143,100 @@ import { MUSIC } from '../site.config';
     gap: 0.8rem;
   }
 
-  /* ---------- 触发按钮 ---------- */
+  /* ---------- 触发按钮（跟随明暗主题 + 品牌色进度环） ---------- */
   .music__btn {
     position: relative;
     width: 56px;
     height: 56px;
+    padding: 0;
     display: grid;
     place-items: center;
     border-radius: 50%;
     cursor: pointer;
-    color: #eee;
-    background: rgba(20, 24, 34, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
-    transition: transform var(--transition), box-shadow var(--transition);
+    color: var(--text);
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow);
+    transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   }
-  .music__btn:hover { transform: translateY(-2px); }
+  .music__btn:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--brand) 48%, transparent);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--brand) 24%, rgba(0, 0, 0, 0.16));
+  }
+  /* 外圈播放进度环 */
+  .music__ring {
+    position: absolute;
+    inset: -3px;
+    width: calc(100% + 6px);
+    height: calc(100% + 6px);
+    transform: rotate(-90deg);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .music__ring-track {
+    fill: none;
+    stroke: color-mix(in srgb, var(--border-strong) 55%, transparent);
+    stroke-width: 2.2;
+  }
+  .music__ring-bar {
+    fill: none;
+    stroke: var(--brand);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 175.93;
+    stroke-dashoffset: 175.93;
+    transition: stroke-dashoffset 180ms linear;
+  }
   .music__icon { display: grid; place-items: center; }
-  /* 圆形专辑封面（默认不打开播放器时也有封面可看） */
+  /* 圆形专辑封面（内缩 3px 给外环留呼吸感） */
   .music__fab-cover {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
     border-radius: 50%;
     object-fit: cover;
   }
-  .music.is-playing .music__fab-cover { animation: music-spin 9s linear infinite; }
+  .music.is-playing .music__fab-cover { animation: music-spin 11s linear infinite; }
   @keyframes music-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
     .music.is-playing .music__fab-cover { animation: none; }
   }
-  /* 正在播放时按钮上的橙色小圆点（参考图右上角红点） */
+  /* 正在播放时按钮上的品牌色小圆点 */
   .music__dot {
     position: absolute;
-    top: 7px;
-    right: 7px;
+    top: 4px;
+    right: 4px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: #f5825f;
-    box-shadow: 0 0 0 2px rgba(24, 24, 30, 0.9);
+    background: var(--brand);
+    box-shadow: 0 0 0 2px var(--bg-elevated);
+    z-index: 3;
   }
   .music.is-open .music__btn {
-    color: #fff;
-    border-color: rgba(245, 130, 95, 0.55);
-    box-shadow: 0 10px 30px rgba(245, 130, 95, 0.28);
+    border-color: color-mix(in srgb, var(--brand) 60%, transparent);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--brand) 28%, transparent);
   }
 
-  /* ---------- 小窗：固定深色（与参考图统一） ---------- */
+  /* ---------- 小窗：自适应明暗主题毛玻璃（融入全站苍蓝/纸感体系） ---------- */
   .music__panel {
-    width: 300px;
+    width: 306px;
     max-width: calc(100vw - 2rem);
     max-height: min(560px, calc(100vh - 9rem));
     display: flex;
     flex-direction: column;
-    border-radius: 18px;
+    border-radius: 20px;
     overflow: hidden;
-    background: #18181c;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-    color: #f1f1f4;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+    color: var(--text);
     transform-origin: bottom right;
     animation: music-pop var(--enter);
   }
@@ -227,8 +264,8 @@ import { MUSIC } from '../site.config';
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.6rem 0.7rem 0.5rem 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 0.65rem 0.7rem 0.55rem 1rem;
+    border-bottom: 1px solid var(--border);
   }
   .music__head-left {
     display: flex;
@@ -239,18 +276,18 @@ import { MUSIC } from '../site.config';
   .music__status {
     font-size: 0.8rem;
     font-weight: 600;
-    color: #b9b9c2;
+    color: var(--text-soft);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 音波：播放中跳动，暂停/非播放时静止 */
+  /* 音波：播放中跳动，跟随品牌主色 */
   .music__wave { display: flex; align-items: flex-end; gap: 2.5px; height: 14px; flex-shrink: 0; }
   .music__wave i {
     width: 2.5px;
     height: 4px;
     border-radius: 2px;
-    background: #f5825f;
+    background: var(--brand);
     transition: height var(--transition);
   }
   .music.is-playing .music__wave i { animation: music-wave 0.9s ease-in-out infinite; }
@@ -265,7 +302,7 @@ import { MUSIC } from '../site.config';
   @media (prefers-reduced-motion: reduce) {
     .music.is-playing .music__wave i { animation: none; height: 8px; }
   }
-  .music__head-actions { display: flex; align-items: center; gap: 0.1rem; flex-shrink: 0; }
+  .music__head-actions { display: flex; align-items: center; gap: 0.15rem; flex-shrink: 0; }
   .music__min {
     width: 30px;
     height: 30px;
@@ -274,29 +311,29 @@ import { MUSIC } from '../site.config';
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #9a9aa5;
+    color: var(--text-muted);
     cursor: pointer;
     transition: color var(--transition), background var(--transition);
   }
-  .music__min:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
-  /* 关闭按钮：醒目的圆形描边钮（参照参考图右上角） */
+  .music__min:hover { color: var(--text); background: var(--surface-2); }
+  /* 关闭按钮：柔和圆形描边钮 */
   .music__close {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     display: grid;
     place-items: center;
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
     background: transparent;
-    color: #d6d6de;
+    color: var(--text-soft);
     cursor: pointer;
     margin-left: 0.15rem;
     transition: color var(--transition), border-color var(--transition), background var(--transition), transform var(--transition);
   }
   .music__close:hover {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.55);
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--brand);
+    border-color: var(--brand);
+    background: var(--brand-soft);
     transform: scale(1.05);
   }
 
@@ -305,21 +342,25 @@ import { MUSIC } from '../site.config';
     display: flex;
     align-items: center;
     gap: 0.8rem;
-    padding: 1rem 1rem 0.6rem;
+    padding: 1rem 1rem 0.65rem;
   }
   .music__cover {
-    width: 64px;
-    height: 64px;
+    width: 62px;
+    height: 62px;
     border-radius: 12px;
     object-fit: cover;
-    background: #26262c;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
     flex-shrink: 0;
   }
   .music__info { min-width: 0; flex: 1; }
   .music__name {
     margin: 0;
+    font-family: var(--font-serif);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -327,7 +368,7 @@ import { MUSIC } from '../site.config';
   .music__artist {
     margin: 0.25rem 0 0;
     font-size: 0.8rem;
-    color: #9a9aa5;
+    color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -341,12 +382,12 @@ import { MUSIC } from '../site.config';
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #9a9aa5;
+    color: var(--text-muted);
     cursor: pointer;
     transition: color var(--transition), transform var(--transition);
   }
-  .music__like:hover { color: #f5825f; transform: scale(1.1); }
-  .music__like.is-on { color: #f5825f; }
+  .music__like:hover { color: var(--c4); transform: scale(1.1); }
+  .music__like.is-on { color: var(--c4); }
   .music__like.is-on svg { fill: currentColor; }
 
   /* ---------- 进度条 ---------- */
@@ -358,8 +399,8 @@ import { MUSIC } from '../site.config';
     -webkit-appearance: none;
     border-radius: 999px;
     background:
-      linear-gradient(#f5825f, #f5825f) 0 / var(--fill, 0%) 100% no-repeat,
-      #33333b;
+      linear-gradient(var(--brand), var(--brand)) 0 / var(--fill, 0%) 100% no-repeat,
+      var(--border-strong);
     outline: none;
     cursor: pointer;
   }
@@ -368,22 +409,23 @@ import { MUSIC } from '../site.config';
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #f5825f;
-    border: none;
+    background: var(--brand);
+    border: 2px solid var(--bg-elevated);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   }
   .music__seek::-moz-range-thumb {
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #f5825f;
-    border: none;
+    background: var(--brand);
+    border: 2px solid var(--bg-elevated);
   }
   .music__times {
     display: flex;
     justify-content: space-between;
     margin-top: 0.3rem;
     font-size: 0.68rem;
-    color: #9a9aa5;
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 
@@ -392,7 +434,7 @@ import { MUSIC } from '../site.config';
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.35rem 1.6rem 0.9rem;
+    padding: 0.4rem 1.5rem 0.9rem;
   }
   .music__ctl {
     position: relative;
@@ -403,12 +445,12 @@ import { MUSIC } from '../site.config';
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #cfcfd6;
+    color: var(--text-soft);
     cursor: pointer;
-    transition: color var(--transition), transform var(--transition);
+    transition: color var(--transition), background var(--transition), transform var(--transition);
   }
-  .music__ctl:hover { color: #fff; transform: scale(1.08); }
-  .music__ctl.is-on { color: #f5825f; }
+  .music__ctl:hover { color: var(--text); background: var(--surface-2); transform: scale(1.06); }
+  .music__ctl.is-on { color: var(--brand); }
   .music__one {
     position: absolute;
     top: 4px;
@@ -419,20 +461,24 @@ import { MUSIC } from '../site.config';
     line-height: 1;
   }
   .music__play {
-    width: 58px;
-    height: 58px;
+    width: 54px;
+    height: 54px;
     display: grid;
     place-items: center;
     border: none;
     border-radius: 50%;
-    background: linear-gradient(145deg, #f79a72, #ef6d4b);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 82%, #fff), var(--brand));
     color: #fff;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(239, 109, 75, 0.42);
-    transition: transform var(--transition), box-shadow var(--transition);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 42%, transparent);
+    transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
   }
-  .music__play:hover { transform: scale(1.06); box-shadow: 0 8px 26px rgba(239, 109, 75, 0.55); }
-  .music__play:active { transform: scale(0.98); }
+  .music__play:hover {
+    transform: scale(1.06);
+    filter: brightness(1.05);
+    box-shadow: 0 8px 26px color-mix(in srgb, var(--brand) 52%, transparent);
+  }
+  .music__play:active { transform: scale(0.97); }
 
   /* ---------- 播放列表 ---------- */
   .music__list-head {
@@ -440,11 +486,12 @@ import { MUSIC } from '../site.config';
     align-items: center;
     justify-content: space-between;
     padding: 0.6rem 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    border-top: 1px solid var(--border);
     font-size: 0.78rem;
-    color: #b9b9c2;
+    font-weight: 600;
+    color: var(--text-soft);
   }
-  .music__count { color: #84848e; font-variant-numeric: tabular-nums; }
+  .music__count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .music__list {
     margin: 0;
     padding: 0 0.5rem 0.7rem;
@@ -452,16 +499,12 @@ import { MUSIC } from '../site.config';
     overflow-y: auto;
     flex: 1;
     min-height: 0;
-    scrollbar-width: thin;
-    scrollbar-color: #3a3a42 transparent;
   }
-  .music__list::-webkit-scrollbar { width: 5px; }
-  .music__list::-webkit-scrollbar-thumb { background: #3a3a42; border-radius: 999px; }
   .music__status {
     margin: 0;
     padding: 0.4rem 1rem 0.9rem;
     font-size: 0.78rem;
-    color: #84848e;
+    color: var(--text-muted);
     text-align: center;
   }
 
@@ -484,11 +527,11 @@ import { MUSIC } from '../site.config';
     cursor: pointer;
     transition: background var(--transition);
   }
-  .music__row:hover { background: rgba(255, 255, 255, 0.06); }
-  .music__row.is-active { background: rgba(245, 130, 95, 0.14); }
-  /* 当前曲封面淡橙高亮（参照参考图） */
+  .music__row:hover { background: var(--surface-2); }
+  .music__row.is-active { background: var(--brand-soft); }
+  /* 当前曲封面品牌色微光高亮 */
   .music__row.is-active img {
-    box-shadow: 0 0 0 3px rgba(245, 130, 95, 0.3);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 48%, transparent);
     border-radius: 10px;
   }
   .music__row img {
@@ -496,7 +539,7 @@ import { MUSIC } from '../site.config';
     height: 40px;
     border-radius: 8px;
     object-fit: cover;
-    background: #26262c;
+    background: var(--surface-2);
     flex-shrink: 0;
   }
   .music__row-text { min-width: 0; flex: 1; }
@@ -504,15 +547,16 @@ import { MUSIC } from '../site.config';
     margin: 0;
     font-size: 0.84rem;
     font-weight: 600;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .music__row.is-active .music__row-name { color: #f5825f; }
+  .music__row.is-active .music__row-name { color: var(--brand); }
   .music__row-artist {
     margin: 0.1rem 0 0;
     font-size: 0.72rem;
-    color: #84848e;
+    color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -520,7 +564,7 @@ import { MUSIC } from '../site.config';
   .music__row-num {
     flex-shrink: 0;
     font-size: 0.72rem;
-    color: #6d6d77;
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 </style>
@@ -558,6 +602,13 @@ import { MUSIC } from '../site.config';
     const countEl = $('music-count');
     const statusEl = $('music-status');
     const statusText = $('music-status-text');
+    const ringBar = document.getElementById('music-ring-bar') as SVGCircleElement | null;
+    const RING_CIRC = 2 * Math.PI * 28;
+    const setRingProgress = (ratio: number) => {
+      if (!ringBar) return;
+      const clamped = Math.max(0, Math.min(1, ratio));
+      ringBar.style.strokeDashoffset = String(RING_CIRC * (1 - clamped));
+    };
 
     interface Track { name: string; artist: string; url: string; pic: string; }
     let tracks: Track[] = [];
@@ -619,6 +670,7 @@ import { MUSIC } from '../site.config';
       artistEl!.textContent = t.artist;
       seek!.value = '0';
       seek!.style.setProperty('--fill', '0%');
+      setRingProgress(0);
       curEl!.textContent = '0:00';
       durEl!.textContent = '0:00';
       countEl!.textContent = `${current + 1}/${tracks.length}`;
@@ -793,11 +845,13 @@ import { MUSIC } from '../site.config';
     audio.addEventListener('pause', renderPlaying);
     audio.addEventListener('timeupdate', () => {
       if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      const ratio = audio.currentTime / audio.duration;
       // 拖动中不覆盖
       if (document.activeElement !== seek) {
-        seek!.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
-        seek!.style.setProperty('--fill', `${(audio.currentTime / audio.duration) * 100}%`);
+        seek!.value = String(Math.round(ratio * 1000));
+        seek!.style.setProperty('--fill', `${ratio * 100}%`);
       }
+      setRingProgress(ratio);
       curEl!.textContent = fmt(audio.currentTime);
       durEl!.textContent = fmt(audio.duration);
     });

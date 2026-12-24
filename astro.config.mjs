@@ -24,7 +24,7 @@ export default defineConfig({
     shikiConfig: {
       // 与主题协调的代码高亮配色
       themes: { light: 'vitesse-light', dark: 'vitesse-dark' },
-      wrap: true,
+      wrap: false,
     },
   },
 });
