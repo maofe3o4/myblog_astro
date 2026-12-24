@@ -26,4 +26,6 @@ sixflowers功能补全计划.txt
 # playwright-cli 调试产物
 .playwright-cli/
 # 本地离线脚本（PDF 转换/合并等，与博客构建无关，不入库）
-local-tools/
+# 例外：fetch_hot.py 由 GitHub Actions 定时调用，必须入库
+local-tools/*
+!local-tools/fetch_hot.py
