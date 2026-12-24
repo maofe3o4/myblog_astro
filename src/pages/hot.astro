@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { HOT_BOARDS, HOT_UPDATED_AT, SKILLS_TOP, SKILLS_UPDATED_AT } from '../data/hot';
+import { GITHUB_WEEKLY, SKILLS_TOP, HOT_UPDATED_AT, SKILLS_UPDATED_AT } from '../data/hot';
 
 const LANG_COLORS: Record<string, string> = {
   Rust: 'var(--c4)',
@@ -15,19 +15,20 @@ const LANG_COLORS: Record<string, string> = {
   Shell: 'var(--c5)',
   Kotlin: 'var(--c3)',
   Zig: 'var(--c2)',
+  HTML: 'var(--c2)',
 };
 const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
 ---
 
 <BaseLayout
   title="热点"
-  description="GitHub 周/月热度最高的开源项目榜单，追踪前沿技术，发现值得学习的方向"
+  description="GitHub 周新增 Star 与 Agent Skills 周安装增量 Top10，追踪前沿技术，发现值得学习的方向"
 >
   <div class="page-head">
     <h1>✦ 前沿热点</h1>
-    <p class="muted">不是热点新闻，是值得动手的技术。GitHub 近 7 天 / 30 天新建仓库 Star 榜前十，外加 Agent Skills 安装量前十，用来盯住开源圈正在冒头的东西。</p>
+    <p class="muted">不是热点新闻，是值得动手的技术。按增长量排：GitHub 本周新增 Star 前十，以及 Agent Skills 本周新增安装前十。</p>
     <p class="page-meta">
-      <span>数据源：GitHub Search API · skills-rank.com</span>
+      <span>数据源：GitHub Trending · skills-rank.com</span>
       <span>更新于 {HOT_UPDATED_AT}</span>
       <a href="https://github.com/trending?since=weekly" target="_blank" rel="noopener noreferrer">GitHub Trending ↗</a>
       <a href="https://www.skills.sh/" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>
@@ -35,87 +36,83 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   </div>
 
   <div class="hot-tabs">
-    <input type="radio" name="hot-period" id="hot-weekly" class="hot-radio" checked />
-    <input type="radio" name="hot-period" id="hot-monthly" class="hot-radio" />
+    <input type="radio" name="hot-period" id="hot-github" class="hot-radio" checked />
     <input type="radio" name="hot-period" id="hot-skills" class="hot-radio" />
 
-    <div class="hot-tabbar" aria-label="榜单周期">
-      <label for="hot-weekly" class="hot-tab">本周热榜</label>
-      <label for="hot-monthly" class="hot-tab">本月热榜</label>
+    <div class="hot-tabbar" aria-label="榜单类型">
+      <label for="hot-github" class="hot-tab">GitHub 周榜</label>
       <label for="hot-skills" class="hot-tab">Skills 热榜</label>
     </div>
 
-    {HOT_BOARDS.map((board) => (
-      <section class:list={['hot-panel', `hot-panel--${board.key}`]} aria-label={board.label}>
-        <div class="hot-panel__meta">
-          <span>{board.period}创建 · Star 降序 Top {board.items.length}</span>
-          <span>更新于 {board.updatedAt}</span>
-        </div>
+    <section class="hot-panel hot-panel--github" aria-label="GitHub 周榜">
+      <div class="hot-panel__meta">
+        <span>本周新增 Star 降序 Top {GITHUB_WEEKLY.length}</span>
+        <span>更新于 {HOT_UPDATED_AT}</span>
+      </div>
 
-        <ol class="hot-list">
-          {board.items.map((item) => (
-            <li class="hot-item">
-              <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
-                <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
-                  {String(item.rank).padStart(2, '0')}
-                </span>
-                <div class="hot-item__body">
-                  <div class="hot-item__head">
-                    <span class="hot-item__repo">{item.repo}</span>
-                    <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
-                      {item.language}
-                    </span>
-                  </div>
-                  {item.description && <p class="hot-item__desc">{item.description}</p>}
-                  {item.note && <p class="hot-item__note">✦ {item.note}</p>}
-                  <div class="hot-item__meta">
-                    <span class="hot-item__stars">★ {item.starsText}</span>
-                    <span>创建于 {item.createdAt}</span>
-                  </div>
+      <ol class="hot-list">
+        {GITHUB_WEEKLY.map((item) => (
+          <li class="hot-item">
+            <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
+              <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
+                {String(item.rank).padStart(2, '0')}
+              </span>
+              <div class="hot-item__body">
+                <div class="hot-item__head">
+                  <span class="hot-item__repo">{item.repo}</span>
+                  <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
+                    {item.language}
+                  </span>
                 </div>
-                <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17L17 7M17 7H8M17 7v9" />
-                </svg>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
-    ))}
-
-      <section class="hot-panel hot-panel--skills" aria-label="Skills 热榜">
-        <div class="hot-panel__meta">
-          <span>skills.sh 生态 · 安装量降序 Top {SKILLS_TOP.length}</span>
-          <span>更新于 {SKILLS_UPDATED_AT}</span>
-        </div>
-
-        <ol class="hot-list">
-          {SKILLS_TOP.map((item) => (
-            <li class="hot-item">
-              <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
-                <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
-                  {String(item.rank).padStart(2, '0')}
-                </span>
-                <div class="hot-item__body">
-                  <div class="hot-item__head">
-                    <span class="hot-item__repo">{item.name}</span>
-                    <span class="hot-item__lang hot-item__lang--source">{item.source}</span>
-                  </div>
-                  <p class="hot-item__desc">{item.description}</p>
-                  {item.note && <p class="hot-item__note">✦ {item.note}</p>}
-                  <div class="hot-item__meta">
-                    <span class="hot-item__stars">↓ {item.installsText} 安装</span>
-                    <span>累计 {item.installs}</span>
-                  </div>
+                {item.description && <p class="hot-item__desc">{item.description}</p>}
+                {item.note && <p class="hot-item__note">✦ {item.note}</p>}
+                <div class="hot-item__meta">
+                  <span class="hot-item__stars">↑ {item.weeklyText} 本周新增 ★</span>
+                  <span>累计 {item.starsText}</span>
                 </div>
-                <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17L17 7M17 7H8M17 7v9" />
-                </svg>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
+              </div>
+              <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M17 7H8M17 7v9" />
+              </svg>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="hot-panel hot-panel--skills" aria-label="Skills 热榜">
+      <div class="hot-panel__meta">
+        <span>本周新增安装降序 Top {SKILLS_TOP.length}</span>
+        <span>更新于 {SKILLS_UPDATED_AT}</span>
+      </div>
+
+      <ol class="hot-list">
+        {SKILLS_TOP.map((item) => (
+          <li class="hot-item">
+            <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
+              <span class:list={['hot-item__rank', item.rank <= 3 && 'is-top']}>
+                {String(item.rank).padStart(2, '0')}
+              </span>
+              <div class="hot-item__body">
+                <div class="hot-item__head">
+                  <span class="hot-item__repo">{item.name}</span>
+                  <span class="hot-item__lang hot-item__lang--source">{item.source}</span>
+                </div>
+                <p class="hot-item__desc">{item.description}</p>
+                {item.note && <p class="hot-item__note">✦ {item.note}</p>}
+                <div class="hot-item__meta">
+                  <span class="hot-item__stars">{item.growth !== null ? `↑ ${item.growthText} 本周新增` : '首期基线 · 下周起显示周增量'}</span>
+                  <span>累计 {item.installs}</span>
+                </div>
+              </div>
+              <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M17 7H8M17 7v9" />
+              </svg>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
   </div>
 </BaseLayout>
 
@@ -132,7 +129,7 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     color: var(--text-muted);
   }
 
-  /* ---------- 纯 CSS 周期切换：零 JS，规避组件脚本打包限制 ---------- */
+  /* ---------- 纯 CSS 榜单切换：零 JS，规避组件脚本打包限制 ---------- */
   .hot-radio { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
   .hot-tabbar {
     display: inline-flex;
@@ -154,23 +151,20 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     transition: color var(--transition), background var(--transition), box-shadow var(--transition);
   }
   .hot-tab:hover { color: var(--text); }
-  #hot-weekly:checked ~ .hot-tabbar label[for='hot-weekly'],
-  #hot-monthly:checked ~ .hot-tabbar label[for='hot-monthly'],
+  #hot-github:checked ~ .hot-tabbar label[for='hot-github'],
   #hot-skills:checked ~ .hot-tabbar label[for='hot-skills'] {
     color: var(--brand);
     background: var(--bg-elevated);
     box-shadow: var(--shadow-sm);
   }
-  #hot-weekly:focus-visible ~ .hot-tabbar label[for='hot-weekly'],
-  #hot-monthly:focus-visible ~ .hot-tabbar label[for='hot-monthly'],
+  #hot-github:focus-visible ~ .hot-tabbar label[for='hot-github'],
   #hot-skills:focus-visible ~ .hot-tabbar label[for='hot-skills'] {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
   .hot-panel { display: none; }
-  #hot-weekly:checked ~ .hot-panel--weekly,
-  #hot-monthly:checked ~ .hot-panel--monthly,
+  #hot-github:checked ~ .hot-panel--github,
   #hot-skills:checked ~ .hot-panel--skills { display: block; }
 
   .hot-panel__meta {

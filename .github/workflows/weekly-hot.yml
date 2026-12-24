@@ -22,16 +22,14 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: 抓取 GitHub 热榜并生成 src/data/hot.ts
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 抓取 GitHub 周榜与 Skills 周增长榜
         run: python local-tools/fetch_hot.py
 
       - name: 提交并推送（触发 Vercel 重建）
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/hot.ts
+          git add src/data/hot.ts src/data/hot_snapshot.json
           if git diff --cached --quiet; then
             echo "数据无变化，跳过提交"
           else

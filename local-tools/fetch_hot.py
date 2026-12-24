@@ -1,83 +1,65 @@
-"""抓取 GitHub 近 7 天 / 近 30 天新建 Star Top10 + skills.sh 生态 Skills 热榜 Top10，生成 src/data/hot.ts。
+"""抓取 GitHub Trending 本周榜（按本周新增 star）+ skills.sh 生态 Skills 周增长榜，生成 src/data/hot.ts。
 
-用法：python local-tools/fetch_hot.py
+用法：
+  python local-tools/fetch_hot.py                # 完整更新 GitHub 周榜 + Skills 周增长榜
+  python local-tools/fetch_hot.py --skills-only  # 只刷新 Skills 榜
+  python local-tools/fetch_hot.py --trending-file <html>  # 从本地 HTML 解析 GitHub Trending（离线调试）
+
 说明：
-- GitHub 数据源为 api.github.com/search/repositories（未认证限额 10 次/分钟；
-  设置 GITHUB_TOKEN 环境变量后限额提升到 30 次/分钟，GitHub Actions 中自动注入）。
-- Skills 数据源为 skills-rank.com/api/skills（公开免认证，按安装量排名）。
+- GitHub 数据源为 github.com/trending?since=weekly，取真实的「stars this week」作为增长量。
+- Skills 数据源为 skills-rank.com/api/skills（累计安装量）+ src/data/hot_snapshot.json（上周快照），
+  两者相减得到本周安装增量并按增量排序；首期无快照时以累计量兜底并标注。
 - 路径基于脚本位置计算，本地与 CI 均可直接运行。
-- 生成文件的 note 字段为人工标注的中文看点，重跑脚本时按 repo / skill id 自动保留。
+- note 字段为人工标注的中文看点，重跑时按 repo / skill id 自动保留。
 """
+import html
 import json
 import os
 import re
 import sys
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/data/hot.ts"
-API = "https://api.github.com/search/repositories"
-SKILLS_API = "https://skills-rank.com/api/skills?limit=10"
+SNAPSHOT = ROOT / "src/data/hot_snapshot.json"
+TRENDING_URL = "https://github.com/trending?since=weekly"
+SKILLS_API = "https://skills-rank.com/api/skills?limit=200"
 HEADERS = {
     "Accept": "application/vnd.github+json",
     "User-Agent": "myblog-hot-board",
 }
-if os.environ.get("GITHUB_TOKEN"):
-    HEADERS["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-
-BOARDS = [
-    ("weekly", "本周热榜", 7),
-    ("monthly", "本月热榜", 30),
-]
 LIMIT = 10
 
 
-def fetch(since_days: int):
-    since = (datetime.now(timezone.utc) - timedelta(days=since_days)).date().isoformat()
-    url = f"{API}?q=created:>={since}&sort=stars&order=desc&per_page={LIMIT}"
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        data = json.load(resp)
-    if "items" not in data:
-        raise RuntimeError(f"GitHub API 返回异常: {data}")
-    return since, data["items"]
-
-
-def fetch_skills():
-    headers = {**HEADERS, "Accept": "application/json"}
-    last_err = None
+def get(url: str, headers: dict | None = None, timeout: int = 40) -> str:
+    h = {**HEADERS, **(headers or {})}
+    last = None
     for _ in range(3):
         try:
-            req = urllib.request.Request(SKILLS_API, headers=headers)
-            with urllib.request.urlopen(req, timeout=40) as resp:
-                data = json.load(resp)
-            items = data.get("data")
-            if not items:
-                raise RuntimeError(f"Skills 榜单返回异常: {data}")
-            return items[:LIMIT]
+            req = urllib.request.Request(url, headers=h)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8", errors="replace")
         except Exception as e:
-            last_err = e
-    raise RuntimeError(f"Skills 榜单抓取失败: {last_err}")
+            last = e
+    raise RuntimeError(f"抓取失败 {url}: {last}")
 
 
-def fmt_stars(n: int) -> str:
-    return f"{n / 1000:.1f}k" if n >= 1000 else str(n)
+def fmt(n: float) -> str:
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1000:
+        return f"{n / 1000:.1f}k"
+    return str(int(n))
 
 
-def fmt_installs(raw: str) -> str:
-    """把 '4914.9K' 转成易读的 '4.9M'。"""
-    s = (raw or "").strip()
-    m = re.fullmatch(r"([\d.]+)\s*([KkMm])?", s)
+def parse_installs(raw: str) -> int:
+    m = re.fullmatch(r"([\d.]+)\s*([KkMm])?", (raw or "").strip())
     if not m:
-        return s
+        return 0
     n, unit = float(m.group(1)), (m.group(2) or "").upper()
-    if unit == "K":
-        return f"{n / 1000:.1f}M" if n >= 1000 else f"{n:.1f}K"
-    if unit == "M":
-        return f"{n:.1f}M"
-    return f"{n / 1000:.1f}k" if n >= 1000 else str(int(n))
+    return int(n * {"": 1, "K": 1000, "M": 1_000_000}[unit])
 
 
 def esc(s: str) -> str:
@@ -85,149 +67,179 @@ def esc(s: str) -> str:
 
 
 def read_notes() -> dict[str, str]:
-    """从现有 hot.ts 中按 repo 保留人工标注的 note。"""
+    """从现有 hot.ts 中按 repo / id 保留人工标注的 note。"""
     if not OUT.exists():
         return {}
     text = OUT.read_text(encoding="utf-8")
     notes = {}
     for block in re.split(r"\n\s*\{\n\s*rank:", text):
-        m_repo = re.search(r"repo: '([^']+)'", block)
+        m_key = re.search(r"(?:repo|id): '([^']+)'", block)
         m_note = re.search(r"note: '([^']*)'", block)
-        if m_repo and m_note:
-            notes[m_repo.group(1)] = m_note.group(1)
+        if m_key and m_note:
+            notes[m_key.group(1)] = m_note.group(1)
     return notes
 
 
-def read_skill_notes() -> dict[str, str]:
-    """从现有 hot.ts 中按 skill id 保留人工标注的 note。"""
-    if not OUT.exists():
-        return {}
-    text = OUT.read_text(encoding="utf-8")
-    notes = {}
-    for block in re.split(r"\n\s*\{\n\s*rank:", text):
-        m_id = re.search(r"id: '([^']+)'", block)
-        m_note = re.search(r"note: '([^']*)'", block)
-        if m_id and m_note:
-            notes[m_id.group(1)] = m_note.group(1)
-    return notes
+def fetch_trending_weekly(source_html: str | None = None) -> list[dict]:
+    """解析 GitHub Trending 周榜，取仓库名、简介、语言、总 star、本周新增 star。"""
+    page = source_html if source_html is not None else get(TRENDING_URL, {"Accept": "text/html"})
+    rows = re.split(r'<article class="Box-row"', page)[1:]
+    items = []
+    for row in rows[:LIMIT]:
+        m_repo = re.search(r'<h2[^>]*>\s*<a[^>]*href="/([^"]+)"', row)
+        if not m_repo:
+            continue
+        repo = m_repo.group(1).strip()
+        desc_m = re.search(r'<p[^>]*class="col-9[^"]*"[^>]*>(.*?)</p>', row, re.S)
+        desc = html.unescape(re.sub(r"<[^>]+>", "", desc_m.group(1))).strip() if desc_m else ""
+        desc = re.sub(r"\s+", " ", desc)
+        lang_m = re.search(r'itemprop="programmingLanguage"[^>]*>([^<]+)<', row)
+        language = lang_m.group(1).strip() if lang_m else "Other"
+        stars_m = re.search(r'href="/[^"]+/stargazers"[^>]*>(.*?)</a>', row, re.S)
+        stars = int(re.sub(r"[^\d]", "", stars_m.group(1))) if stars_m else 0
+        week_m = re.search(r"([\d,]+)\s+stars this week", row)
+        weekly = int(week_m.group(1).replace(",", "")) if week_m else 0
+        items.append({
+            "repo": repo,
+            "url": f"https://github.com/{repo}",
+            "description": desc[:180],
+            "language": language,
+            "stars": stars,
+            "weeklyStars": weekly,
+        })
+    if not items:
+        raise RuntimeError("GitHub Trending 解析不到任何仓库")
+    items.sort(key=lambda x: x["weeklyStars"], reverse=True)
+    return items
+
+
+def fetch_skills_raw() -> list[dict]:
+    data = json.loads(get(SKILLS_API, {"Accept": "application/json"}))
+    items = data.get("data")
+    if not items:
+        raise RuntimeError(f"Skills 榜单返回异常: {data}")
+    return items
+
+
+def build_skills(items: list[dict], prev: dict[str, int], notes: dict[str, str]) -> tuple[list[dict], dict[str, int]]:
+    """按周安装增量排序；无上周快照者按累计量排在后面，growth 为 None。"""
+    curr = {}
+    for s in items:
+        sid = f"{s['owner']}/{s['repo']}::{s['skill_name']}"
+        curr[sid] = parse_installs(s.get("installs"))
+    enriched = []
+    for s in items:
+        sid = f"{s['owner']}/{s['repo']}::{s['skill_name']}"
+        installs = curr[sid]
+        growth = installs - prev[sid] if sid in prev else None
+        desc = re.sub(r"\s+", " ", (s.get("description") or "").strip())
+        desc = desc[:130].rsplit(" ", 1)[0].rstrip(" ,;:") + ("…" if len(desc) > 130 else "")
+        enriched.append({
+            "id": sid,
+            "name": s["skill_name"],
+            "source": f"{s['owner']}/{s['repo']}",
+            "url": s["url"],
+            "description": desc,
+            "installs": (s.get("installs") or "").strip(),
+            "growth": growth,
+            "growthText": (f"+{fmt(growth)}" if growth is not None else "首期基线"),
+            "note": notes.get(sid, ""),
+        })
+    enriched.sort(key=lambda x: (x["growth"] is not None, x["growth"] if x["growth"] is not None else curr[x["id"]]), reverse=True)
+    return enriched[:LIMIT], curr
+
+
+def render(today: str, trending: list[dict] | None, skills: list[dict], notes: dict[str, str], prefix: str) -> str:
+    blocks = []
+    if trending is not None:
+        lines = []
+        for rank, item in enumerate(trending, 1):
+            lines.append("\n".join([
+                "  {",
+                f"    rank: {rank},",
+                f"    repo: '{esc(item['repo'])}',",
+                f"    url: '{esc(item['url'])}',",
+                f"    description: '{esc(item['description'])}',",
+                f"    language: '{esc(item['language'])}',",
+                f"    stars: {item['stars']},",
+                f"    starsText: '{fmt(item['stars'])}',",
+                f"    weeklyStars: {item['weeklyStars']},",
+                f"    weeklyText: '{fmt(item['weeklyStars'])}',",
+                f"    note: '{esc(notes.get(item['repo'], ''))}',",
+                "  },",
+            ]))
+        blocks.append(f"export const GITHUB_WEEKLY: TrendingRepo[] = [\n" + "\n".join(lines) + "\n];\n")
+    skill_lines = []
+    for rank, item in enumerate(skills, 1):
+        skill_lines.append("\n".join([
+            "  {",
+            f"    rank: {rank},",
+            f"    id: '{esc(item['id'])}',",
+            f"    name: '{esc(item['name'])}',",
+            f"    source: '{esc(item['source'])}',",
+            f"    url: '{esc(item['url'])}',",
+            f"    description: '{esc(item['description'])}',",
+            f"    installs: '{esc(item['installs'])}',",
+            f"    growth: {item['growth'] if item['growth'] is not None else 'null'},",
+            f"    growthText: '{esc(item['growthText'])}',",
+            f"    note: '{esc(item['note'])}',",
+            "  },",
+        ]))
+    blocks.append(f"export const SKILLS_UPDATED_AT = '{today}';\n\nexport const SKILLS_TOP: SkillItem[] = [\n" + "\n".join(skill_lines) + "\n];\n")
+    return prefix + "\n".join(blocks)
 
 
 def main():
     skills_only = "--skills-only" in sys.argv
-    notes = {} if skills_only else read_notes()
-    skill_notes = read_skill_notes()
+    trending_file = None
+    if "--trending-file" in sys.argv:
+        i = sys.argv.index("--trending-file")
+        trending_file = Path(sys.argv[i + 1]).read_text(encoding="utf-8")
+
+    notes = read_notes()
     today = datetime.now(timezone.utc).date().isoformat()
-    board_blocks = []
+    prev = json.loads(SNAPSHOT.read_text(encoding="utf-8")) if SNAPSHOT.exists() else {}
 
-    for key, label, days in ([] if skills_only else BOARDS):
-        since, items = fetch(days)
-        lines = [
-            "  {",
-            f"    key: '{key}',",
-            f"    label: '{label}',",
-            f"    period: '{since} 起',",
-            f"    updatedAt: '{today}',",
-            "    items: [",
-        ]
-        for rank, item in enumerate(items, 1):
-            repo = item["full_name"]
-            desc = (item.get("description") or "").strip()
-            if not desc and item.get("topics"):
-                desc = "Topics: " + ", ".join(item["topics"][:5])
-            language = item.get("language") or "Other"
-            lines.extend([
-                "      {",
-                f"        rank: {rank},",
-                f"        repo: '{esc(repo)}',",
-                f"        url: '{esc(item['html_url'])}',",
-                f"        description: '{esc(desc)}',",
-                f"        language: '{esc(language)}',",
-                f"        stars: {item['stargazers_count']},",
-                f"        starsText: '{fmt_stars(item['stargazers_count'])}',",
-                f"        createdAt: '{item['created_at'][:10]}',",
-                f"        note: '{esc(notes.get(repo, ''))}',",
-                "      },",
-            ])
-        lines.extend(["    ],", "  },"])
-        board_blocks.append("\n".join(lines))
-        print(f"{label}: {len(items)} 项（{since} 起）")
+    trending = None
+    if not skills_only:
+        trending = fetch_trending_weekly(trending_file)
+        print(f"GitHub 周榜: {len(trending)} 项（按本周新增 star）")
 
-    skill_items = fetch_skills()
-    skill_lines = []
-    for rank, item in enumerate(skill_items, 1):
-        skill_id = f"{item['owner']}/{item['repo']}::{item['skill_name']}"
-        source = f"{item['owner']}/{item['repo']}"
-        raw = re.sub(r"\s+", " ", (item.get("description") or "").strip())
-        desc = raw[:130].rsplit(" ", 1)[0].rstrip(" ,;:") + ("…" if len(raw) > 130 else "")
-        installs = (item.get("installs") or "").strip()
-        skill_lines.append("\n".join([
-            "  {",
-            f"    rank: {rank},",
-            f"    id: '{esc(skill_id)}',",
-            f"    name: '{esc(item['skill_name'])}',",
-            f"    source: '{esc(source)}',",
-            f"    url: '{esc(item['url'])}',",
-            f"    description: '{esc(desc)}',",
-            f"    installs: '{esc(installs)}',",
-            f"    installsText: '{esc(fmt_installs(installs))}',",
-            f"    note: '{esc(skill_notes.get(skill_id, ''))}',",
-            "  },",
-        ]))
-    print(f"Skills 热榜: {len(skill_items)} 项")
+    raw_skills = fetch_skills_raw()
+    top_skills, curr = build_skills(raw_skills, prev, notes)
+    print(f"Skills 周增长榜: {len(top_skills)} 项（有基线 {sum(1 for s in top_skills if s['growth'] is not None)} 项）")
 
-    if skills_only and OUT.exists():
-        old = OUT.read_text(encoding="utf-8")
-        cut = old.find("export const SKILLS_UPDATED_AT")
-        if cut < 0:
-            raise RuntimeError("现有 hot.ts 缺少 SKILLS_UPDATED_AT 标记")
-        prefix = old[:cut].rstrip() + "\n\n"
-    else:
-        prefix = (
-            "/** 由 local-tools/fetch_hot.py 自动生成，note 字段为人工标注，重跑时按 repo / skill id 保留。 */\n"
-            "export interface HotRepo {\n"
-            "  rank: number;\n"
-            "  repo: string;\n"
-            "  url: string;\n"
-            "  description: string;\n"
-            "  language: string;\n"
-            "  stars: number;\n"
-            "  starsText: string;\n"
-            "  createdAt: string;\n"
-            "  note: string;\n"
-            "}\n\n"
-            "export interface HotBoard {\n"
-            "  key: 'weekly' | 'monthly';\n"
-            "  label: string;\n"
-            "  period: string;\n"
-            "  updatedAt: string;\n"
-            "  items: HotRepo[];\n"
-            "}\n\n"
-            "export interface SkillItem {\n"
-            "  rank: number;\n"
-            "  id: string;\n"
-            "  name: string;\n"
-            "  source: string;\n"
-            "  url: string;\n"
-            "  description: string;\n"
-            "  installs: string;\n"
-            "  installsText: string;\n"
-            "  note: string;\n"
-            "}\n\n"
-            f"export const HOT_UPDATED_AT = '{today}';\n\n"
-            "export const HOT_BOARDS: HotBoard[] = [\n"
-            + "\n".join(board_blocks)
-            + "\n];\n\n"
-        )
-
-    content = prefix + (
-        f"export const SKILLS_UPDATED_AT = '{today}';\n\n"
-        "export const SKILLS_TOP: SkillItem[] = [\n"
-        + "\n".join(skill_lines)
-        + "\n];\n"
+    prefix = (
+        "/** 由 local-tools/fetch_hot.py 自动生成，note 字段为人工标注，重跑时按 repo / skill id 保留。 */\n"
+        "export interface TrendingRepo {\n"
+        "  rank: number;\n"
+        "  repo: string;\n"
+        "  url: string;\n"
+        "  description: string;\n"
+        "  language: string;\n"
+        "  stars: number;\n"
+        "  starsText: string;\n"
+        "  weeklyStars: number;\n"
+        "  weeklyText: string;\n"
+        "  note: string;\n"
+        "}\n\n"
+        "export interface SkillItem {\n"
+        "  rank: number;\n"
+        "  id: string;\n"
+        "  name: string;\n"
+        "  source: string;\n"
+        "  url: string;\n"
+        "  description: string;\n"
+        "  installs: string;\n"
+        "  growth: number | null;\n"
+        "  growthText: string;\n"
+        "  note: string;\n"
+        "}\n\n"
+        f"export const HOT_UPDATED_AT = '{today}';\n\n"
     )
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(content, encoding="utf-8")
-    print(f"已写入 {OUT}")
+    OUT.write_text(render(today, trending, top_skills, notes, prefix), encoding="utf-8")
+    SNAPSHOT.write_text(json.dumps(curr, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"已写入 {OUT} 与 {SNAPSHOT}")
 
 
 if __name__ == "__main__":
