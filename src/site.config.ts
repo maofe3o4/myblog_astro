@@ -11,7 +11,7 @@ export const SITE = {
   /** 站长 */
   author: '雪上加霜',
   /** 描述（用于 SEO / meta） */
-  description: '还没想好',
+  description: '相逢已是上上签，何必执着事事圆。记录代码、设计与日常的技术博客',
   /** 语言 */
   lang: 'zh-CN',
   /** 社交链接（按需增删） */
@@ -73,7 +73,7 @@ export const PROFILE = {
   eyebrow: '✦ Rikka · CODING · THINKING · LEARNING',
   /** 外链（按需增删，icon 可选：github / mail / bilibili / twitter / rss） */
   links: [
-    { label: 'GitHub', href: 'https://github.com/fe3oo4', icon: 'github' },
+    { label: 'GitHub', href: 'https://github.com/maofe3o4', icon: 'github' },
     { label: '哔哩哔哩', href: 'https://www.bilibili.com/646326155', icon: 'bilibili' },
   ],
 } as const;
@@ -85,7 +85,7 @@ export const TOOLS = [
     links: [
       { label: 'GitHub', href: 'https://github.com/', desc: '代码与项目托管' },
       { label: '网易云音乐', href: 'https://music.163.com/', desc: '歌单与听歌' },
-      { label: '邮箱', href: 'mailto:hello@sixflowers.example.com', desc: '联系我' },
+      { label: '邮箱', href: 'mailto:2949376275@qq.com', desc: '联系我' },
     ],
   },
   {

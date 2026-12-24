@@ -24,6 +24,19 @@ const updatedStr = updatedDate?.toLocaleDateString('zh-CN', {
   year: 'numeric', month: 'long', day: 'numeric',
 });
 
+// 正文体量与预计阅读时间：去代码块与标记，汉字按字、西文按词计，300 字/分钟
+const plain = (entry.body ?? '')
+  .replace(/```[\s\S]*?```/g, '')
+  .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+  .replace(/[#>*_`~|\[\]()]/g, '');
+const cjk = (plain.match(/[\u4e00-\u9fa5]/g) ?? []).length;
+const latin = (plain.match(/[A-Za-z0-9]+/g) ?? []).length;
+const wordCount = cjk + latin;
+const readMinutes = Math.max(1, Math.round(wordCount / 300));
+const readTime = readMinutes >= 60
+  ? `${Math.floor(readMinutes / 60)} 小时 ${readMinutes % 60} 分`
+  : `${readMinutes} 分钟`;
+
 // 左侧目录：与当前文章同类型的全部文章，按时间倒序
 const siblings = (type === 'note' ? await getNotes() : await getEssays());
 const siblingLabel = TYPE_LABEL[type];
@@ -32,6 +45,7 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
 <BaseLayout title={title} description={description} wide>
+  <div class="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
   <div class="doc">
     <aside class="doc__aside doc__aside--left">
       <p class="doc__aside-title">全部{siblingLabel}</p>
@@ -58,6 +72,8 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
           {category && <span class="post__cat">· {category}</span>}
           <time datetime={pubDate.toISOString()}>· {dateStr}</time>
           {updatedStr && <span class="post__updated">· 更新于 {updatedStr}</span>}
+          <span>· {wordCount.toLocaleString('zh-CN')} 字</span>
+          <span>· 约 {readTime}</span>
         </div>
         <h1 class="post__title">{title}</h1>
         {description && <p class="post__desc soft">{description}</p>}
@@ -99,6 +115,22 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
 </BaseLayout>
 
 <style>
+  .read-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .read-progress span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--brand);
+    transition: width 80ms linear;
+  }
   .post__header { margin-bottom: 2rem; }
   .post > :global(.cover--banner) { margin-bottom: 1.8rem; border-radius: var(--radius-lg); }
   .post__meta {
@@ -368,6 +400,28 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
         { signal }
       );
       pre.appendChild(btn);
+    }
+
+    // ---------- 顶部阅读进度条 ----------
+    const bar = document.getElementById('read-progress-bar');
+    const post = document.querySelector<HTMLElement>('.post');
+    if (bar && post) {
+      let pTicking = false;
+      const updateProgress = () => {
+        pTicking = false;
+        const start = post.getBoundingClientRect().top + window.scrollY;
+        const span = post.offsetHeight - window.innerHeight;
+        const pct = span > 0 ? ((window.scrollY - start) / span) * 100 : 0;
+        bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      };
+      window.addEventListener('scroll', () => {
+        if (!pTicking) {
+          pTicking = true;
+          requestAnimationFrame(updateProgress);
+        }
+      }, { passive: true, signal });
+      window.addEventListener('resize', updateProgress, { passive: true, signal });
+      updateProgress();
     }
   }
 

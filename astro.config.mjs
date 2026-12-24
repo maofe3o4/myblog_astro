@@ -23,7 +23,7 @@ export default defineConfig({
     rehypePlugins: [rehypeKatex, rehypeLazyImages],
     shikiConfig: {
       // 与主题协调的代码高亮配色
-      themes: { light: 'github-light', dark: 'github-dark' },
+      themes: { light: 'vitesse-light', dark: 'vitesse-dark' },
       wrap: true,
     },
   },

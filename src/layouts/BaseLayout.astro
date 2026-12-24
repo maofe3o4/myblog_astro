@@ -108,7 +108,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 
     </script>
   </head>
-  <body>
+  <body class:list={[Astro.url.pathname === '/' && 'page-home']}>
     <AnimeBackground />
     <Header />
     <main id="main" class="container" class:list={[narrow && 'container--narrow', wide && 'container--wide']}>

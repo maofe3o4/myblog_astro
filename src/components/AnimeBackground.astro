@@ -45,6 +45,8 @@ try {
     pointer-events: none;
     opacity: 1;
   }
+  /* 非首页只留顶部氛围带，让内容成为主角；首页保留全幅横幅 */
+  :global(body:not(.page-home)) .anime-bg { height: 200px; }
 
   .bg-img {
     position: absolute;
@@ -205,7 +207,10 @@ try {
   window.addEventListener('resize', () => {
     if (loadSettings().bgRain && !reduced) { rainReady = false; setupRain(); startRain(); }
   });
-  document.addEventListener('astro:page-load', apply);
+  document.addEventListener('astro:page-load', () => {
+    rainReady = false; // 视图过渡后横幅高度可能变化，按新尺寸重算雨滴画布
+    apply();
+  });
   // 切到后台标签时暂停动画，回到前台再恢复，降低常驻 CPU / 电量占用
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancelAnimationFrame(raf);
