@@ -21,13 +21,31 @@ const stats = [
 
 <BaseLayout title="关于" description={`关于 ${SITE.name}`}>
   <section class="about-hero">
-    <div class="about-hero__avatar">
-      <img src={PROFILE.avatar} alt={PROFILE.nickname} width="72" height="72" />
+    <div class="about-hero__top">
+      <div class="about-hero__avatar">
+        <img src={PROFILE.avatar} alt={PROFILE.nickname} width="58" height="58" />
+      </div>
+      <div class="about-hero__ident">
+        <span class="about-hero__eyebrow">ABOUT · {SITE.name}</span>
+        <span class="about-hero__sig">{SITE.tagline}</span>
+      </div>
     </div>
-    <div class="about-hero__body">
-      <h1>关于 {SITE.name}</h1>
-      <p class="about-hero__eyebrow">{PROFILE.eyebrow}</p>
-      <p class="about-hero__sig">{SITE.tagline}</p>
+
+    <h1 class="about-hero__manifesto">
+      简单，直接，高效，<br class="about-hero__br" />
+      <span class="about-hero__accent">最快速的知识传播</span>。
+    </h1>
+
+    <p class="about-hero__note">
+      该网站初期由个人维护，后续由 <strong>AI 完成</strong>（<strong>1% 的想法 + 99% 的 AI</strong>）。
+    </p>
+
+    <div class="about-hero__bar">
+      <div class="about-hero__facts">
+        <span>{allPosts.length} 篇文章</span>
+        <span>{notes.length} 篇技术笔记</span>
+        <span>1% 想法 + 99% AI</span>
+      </div>
       <div class="about-hero__actions">
         <a href={SITE.links.github} target="_blank" rel="noopener" class="btn btn--primary">GitHub ↗</a>
         <a href={`mailto:${SITE.links.email}`} class="btn">发送邮件</a>
@@ -50,8 +68,8 @@ const stats = [
       内容以可复用的笔记为主，覆盖算法、数据结构、后端、运维与数理基础，尽量用表格和公式把知识点压到最短。
     </p>
     <p>
-      栏目包括随笔、笔记、标签归档与前沿热点。热点栏按增长量展示 GitHub 本周新增 Star 榜与 Agent Skills 本周新增安装榜，
-      由 GitHub Actions 每周自动抓取更新，用来盯住开源圈正在冒头的项目和学习方向。
+      栏目包括随笔、笔记、书签导航与前沿热点。热点栏展示 GitHub 本周新增 Star 榜、Agent Skills 周增长榜与
+      Vibe Coding 作品双榜，由 GitHub Actions 每周自动抓取更新，用来盯住开源圈正在冒头的项目和学习方向。
     </p>
 
     <h2>功能亮点</h2>
@@ -60,14 +78,14 @@ const stats = [
       <li>全局 <code>⌘K / Ctrl+K</code> 命令面板搜索、图片灯箱放大、阅读进度条与目录跟随</li>
       <li>KaTeX 数学公式、Shiki 双主题代码高亮、语言顶栏与一键复制</li>
       <li>明暗双主题、自适应毛玻璃音乐播放器、自定义主色色相与字体风格设置</li>
-      <li>热点周榜自动更新，数据源为 GitHub Trending 与 skills-rank.com</li>
+      <li>热点周榜自动更新，数据源为 GitHub Trending、vibetrend.dev 与 skills-rank.com</li>
     </ul>
 
     <h2>技术栈</h2>
     <ul>
       <li><strong>Astro 5</strong> —— 内容驱动的静态站点生成，部署在 Vercel</li>
       <li><strong>Content Collections</strong> —— 类型安全的 Markdown 文章管理</li>
-      <li><strong>原生 CSS 变量</strong> —— 零依赖的设计令牌、毛玻璃材质与主题系统</li>
+      <li><strong>原生 CSS 变量</strong> —— 零依赖的设计令牌、液态玻璃材质与主题系统</li>
       <li><strong>GitHub Actions</strong> —— 每周定时抓取热榜并触发重建</li>
     </ul>
 
@@ -83,27 +101,44 @@ const stats = [
 
 <style>
   .about-hero {
-    display: flex;
-    align-items: center;
-    gap: 1.35rem;
-    margin-top: 1.1rem;
-    padding: 1.5rem 1.75rem;
+    position: relative;
+    overflow: hidden;
+    margin: 1.1rem 0 1.25rem;
+    padding: clamp(1.6rem, 4vw, 2.5rem) clamp(1.4rem, 4vw, 2.4rem);
     border-radius: var(--radius-lg);
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
-    margin-bottom: 1rem;
+  }
+  .about-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      460px circle at 92% 10%,
+      color-mix(in srgb, var(--brand) 14%, transparent),
+      transparent 65%
+    );
+    pointer-events: none;
+  }
+  .about-hero > * { position: relative; z-index: 1; }
+
+  .about-hero__top {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1.35rem;
   }
   .about-hero__avatar {
     flex-shrink: 0;
-    width: 76px;
-    height: 76px;
+    width: 58px;
+    height: 58px;
     border-radius: 50%;
-    padding: 2.5px;
+    padding: 2px;
     background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--c2) 72%, var(--brand)));
-    box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 28%, transparent);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 26%, transparent);
   }
   .about-hero__avatar img {
     width: 100%;
@@ -112,16 +147,85 @@ const stats = [
     object-fit: cover;
     border: 2px solid var(--bg-elevated);
   }
-  .about-hero__body { min-width: 0; }
-  .about-hero__body h1 { font-size: clamp(1.5rem, 3.5vw, 1.95rem); margin: 0 0 0.25rem; }
+  .about-hero__ident {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    min-width: 0;
+  }
   .about-hero__eyebrow {
-    margin: 0;
-    font-size: var(--fs-xs);
-    letter-spacing: 0.12em;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--brand);
+    text-transform: uppercase;
+  }
+  .about-hero__sig {
+    font-size: 0.86rem;
     color: var(--text-muted);
   }
-  .about-hero__sig { margin: 0.35rem 0 0.85rem; font-size: 0.95rem; color: var(--text-soft); }
-  .about-hero__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+  /* 杂志宣言大字：克制留白 + 重点词主题色高亮 */
+  .about-hero__manifesto {
+    margin: 0 0 1rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 4.4vw, 2.85rem);
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .about-hero__accent {
+    color: var(--brand);
+  }
+
+  .about-hero__note {
+    margin: 0 0 1.45rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text-soft);
+  }
+  .about-hero__note strong {
+    color: color-mix(in srgb, var(--brand) 86%, var(--text));
+    font-weight: 600;
+  }
+
+  .about-hero__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.2rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+  }
+  .about-hero__facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.35rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .about-hero__facts span {
+    position: relative;
+    padding-left: 0.7rem;
+  }
+  .about-hero__facts span::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--brand);
+  }
+  .about-hero__actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
   .about-hero__actions .btn { padding: 0.42rem 0.95rem; font-size: 0.86rem; }
 
   .bento {
@@ -169,7 +273,7 @@ const stats = [
   .about-sheet h2:first-of-type { margin-top: 1.2em; }
 
   @media (max-width: 600px) {
-    .about-hero { flex-direction: column; align-items: flex-start; padding: 1.15rem; }
+    .about-hero__br { display: none; }
     .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
