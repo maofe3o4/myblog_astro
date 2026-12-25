@@ -82,7 +82,7 @@ export function initHeader(): void {
     { title: '笔记归档', meta: '按分类与标签浏览技术笔记', badge: '导航', url: '/notes' },
     { title: '随笔归档', meta: '按时间线阅读日常随笔', badge: '导航', url: '/essays' },
     { title: '前沿热点', meta: 'GitHub 周榜 & Agent Skills 热榜', badge: '导航', url: '/hot' },
-    { title: '常用工具', meta: '精选开发与效率导航', badge: '导航', url: '/tools' },
+    { title: '精选书签', meta: 'AI、学术、开发、装机与创作常用网站导航', badge: '导航', url: '/tools' },
     { title: '切换明暗主题', meta: '在浅色纸感与深色冷石墨间切换', badge: '命令', action: 'theme' },
   ];
 

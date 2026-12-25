@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { TOOLS } from '../site.config';
 
+const totalCount = TOOLS.reduce((sum, g) => sum + g.links.length, 0);
+
 function getDomain(href: string): string {
   if (href.startsWith('mailto:')) return 'email';
   try {
@@ -16,37 +18,86 @@ function getBadgeChar(label: string): string {
 }
 ---
 
-<BaseLayout title="工具" description="常用网址与在线工具的收集页">
+<BaseLayout title="书签" description="收录 AI、学术、开发、装机、考证与创作等常用网站导航">
   <div class="page-head">
-    <h1>工具</h1>
-    <p class="muted">随手收藏的常用网址与在线工具，点击即在新标签打开。</p>
+    <h1><span class="page-head__star" aria-hidden="true">✦</span> 精选书签</h1>
+    <p class="muted">共收录 {totalCount} 个常用站点 · {TOOLS.length} 个分类，支持按分类切换与关键词秒搜。</p>
   </div>
 
-  <div class="tools">
-    {TOOLS.map((group, gi) => (
-      <section class="tool-group">
-        <h2 class="tool-group__title">{group.title}</h2>
-        <div class="tool-grid">
-          {group.links.map((link, i) => {
+  {/* 顶部毛玻璃控制栏：即时搜索 + 分类胶囊切换 */}
+  <section class="bm-bar" aria-label="书签筛选与检索">
+    <div class="bm-search">
+      <svg class="bm-search__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.3-4.3" />
+      </svg>
+      <input
+        id="bm-query"
+        class="bm-search__input"
+        type="search"
+        placeholder="输入站名、用途或域名快速过滤（如：论文 / 录屏 / 模型 / 软考）…"
+        autocomplete="off"
+        aria-label="筛选书签"
+      />
+      <span id="bm-stat" class="bm-search__stat" hidden></span>
+    </div>
+
+    <div class="bm-tabs" id="bm-tabs" role="tablist" aria-label="书签分类">
+      <button type="button" class="bm-tab is-active" data-cat="all" role="tab" aria-selected="true">
+        <span>全部</span>
+        <span class="bm-tab__count">{totalCount}</span>
+      </button>
+      {TOOLS.map((group) => (
+        <button
+          type="button"
+          class="bm-tab"
+          data-cat={group.id}
+          style={`--tc: var(--c${group.colorIndex});`}
+          role="tab"
+          aria-selected="false"
+        >
+          <i class="bm-tab__dot" aria-hidden="true"></i>
+          <span>{group.title}</span>
+          <span class="bm-tab__count">{group.links.length}</span>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <div class="bm-groups" id="bm-groups">
+    {TOOLS.map((group) => (
+      <section class="bm-group" data-group={group.id} style={`--tc: var(--c${group.colorIndex});`}>
+        <div class="bm-group__head">
+          <h2 class="bm-group__title">
+            <i class="bm-group__dot" aria-hidden="true"></i>
+            {group.title}
+          </h2>
+          <span class="bm-group__count">{group.links.length} 项</span>
+        </div>
+
+        <div class="bm-grid">
+          {group.links.map((link) => {
             const domain = getDomain(link.href);
-            const colorIdx = ((gi * 3 + i) % 6) + 1;
+            const hay = `${link.label} ${link.desc ?? ''} ${domain} ${group.title}`.toLowerCase();
             return (
               <a
-                class="reveal tool-card"
-                style={`--i:${i % 8}; --tc: var(--c${colorIdx});`}
+                class="bm-card"
                 href={link.href}
                 target={link.href.startsWith('mailto:') ? undefined : '_blank'}
                 rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                data-hay={hay}
               >
-                <span class="tool-card__badge" aria-hidden="true">{getBadgeChar(link.label)}</span>
-                <span class="tool-card__main">
-                  <span class="tool-card__label">{link.label}</span>
-                  {link.desc && <span class="tool-card__desc soft">{link.desc}</span>}
-                  {domain && <span class="tool-card__host">{domain}</span>}
+                <span class="bm-card__badge" aria-hidden="true">{getBadgeChar(link.label)}</span>
+                <span class="bm-card__main">
+                  <span class="bm-card__top">
+                    <span class="bm-card__label">{link.label}</span>
+                    <svg class="bm-card__go" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17L17 7M17 7H8M17 7v9" />
+                    </svg>
+                  </span>
+                  {link.desc && <span class="bm-card__desc">{link.desc}</span>}
+                  {domain && <span class="bm-card__host">{domain}</span>}
                 </span>
-                <svg class="tool-card__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17L17 7M17 7H8M17 7v9" />
-                </svg>
               </a>
             );
           })}
@@ -54,67 +105,321 @@ function getBadgeChar(label: string): string {
       </section>
     ))}
   </div>
+
+  <p id="bm-empty" class="bm-empty" hidden>没有找到匹配的书签，试试别的关键词吧</p>
 </BaseLayout>
 
 <style>
-  .page-head { margin-bottom: 1.6rem; }
+  .page-head { margin-bottom: 1.3rem; }
+  .page-head__star { color: var(--brand); margin-right: 0.1rem; }
 
-  .tool-group { margin-bottom: 2.2rem; }
-  .tool-group__title {
-    font-size: 1.12rem;
-    margin: 0 0 0.95rem;
-    padding-bottom: 0.45rem;
-    border-bottom: 1px solid var(--border);
+  /* ---------- 顶部毛玻璃筛选控制栏 ---------- */
+  .bm-bar {
+    position: sticky;
+    top: calc(var(--header-h) + 0.65rem);
+    z-index: 20;
+    margin-bottom: 1.8rem;
+    padding: 0.9rem 1.05rem;
+    border-radius: var(--radius);
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
-  .tool-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 0.9rem;
-  }
-
-  .tool-card {
+  .bm-search {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-    padding: 0.9rem 1rem;
-    background: var(--surface);
+    gap: 0.55rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    background: var(--surface-2);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: inherit;
-    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    transition: border-color var(--transition), background var(--transition);
   }
-  .tool-card:hover {
+  .bm-search:focus-within {
+    border-color: var(--brand);
+    background: var(--bg-elevated);
+  }
+  .bm-search__icon { color: var(--text-muted); flex-shrink: 0; }
+  .bm-search__input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    outline: none;
+  }
+  .bm-search__input::placeholder { color: var(--text-muted); }
+  .bm-search__stat {
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--brand);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bm-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .bm-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color var(--transition), border-color var(--transition), background var(--transition), transform var(--transition);
+  }
+  .bm-tab:active { transform: scale(0.96); }
+  .bm-tab__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tc, var(--brand));
+  }
+  .bm-tab__count {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .bm-tab:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--tc, var(--brand)) 50%, var(--border));
+  }
+  .bm-tab.is-active {
+    color: var(--tc, var(--brand));
+    border-color: color-mix(in srgb, var(--tc, var(--brand)) 58%, transparent);
+    background: color-mix(in srgb, var(--tc, var(--brand)) 14%, var(--bg-elevated));
+  }
+  .bm-tab.is-active .bm-tab__count { color: inherit; opacity: 0.85; }
+
+  /* ---------- 分组与紧凑 3 列卡片网格 ---------- */
+  .bm-groups { display: flex; flex-direction: column; gap: 2rem; }
+  .bm-group[hidden] { display: none; }
+  .bm-group__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.42rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .bm-group__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.12rem;
+  }
+  .bm-group__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tc, var(--brand));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc, var(--brand)) 20%, transparent);
+  }
+  .bm-group__count {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  @media (max-width: 960px) {
+    .bm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .bm-bar { position: static; padding: 0.75rem 0.85rem; }
+    .bm-grid { grid-template-columns: 1fr; }
+  }
+
+  .bm-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.78rem 0.9rem;
+    border-radius: 13px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: inherit;
+    min-width: 0;
+    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition), background var(--transition);
+  }
+  .bm-card[hidden] { display: none; }
+  .bm-card:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--tc, var(--brand)) 52%, var(--border));
+    border-color: color-mix(in srgb, var(--tc, var(--brand)) 55%, var(--border));
     box-shadow: var(--shadow-sm);
     color: inherit;
   }
-  .tool-card__badge {
+  .bm-card__badge {
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
     font-family: var(--font-serif);
-    font-size: 1.05rem;
+    font-size: 0.98rem;
     font-weight: 700;
-    color: color-mix(in srgb, var(--tc, var(--brand)) 80%, var(--text));
-    background: color-mix(in srgb, var(--tc, var(--brand)) 14%, var(--surface-2));
-    border: 1px solid color-mix(in srgb, var(--tc, var(--brand)) 28%, transparent);
+    color: color-mix(in srgb, var(--tc, var(--brand)) 82%, var(--text));
+    background: color-mix(in srgb, var(--tc, var(--brand)) 13%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--tc, var(--brand)) 26%, transparent);
     transition: transform var(--transition);
   }
-  .tool-card:hover .tool-card__badge { transform: scale(1.06); }
-  .tool-card__main { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; flex: 1; }
-  .tool-card__label { font-family: var(--font-serif); font-size: 1.02rem; font-weight: 600; transition: color var(--transition); }
-  .tool-card:hover .tool-card__label { color: var(--brand); }
-  .tool-card__desc { font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tool-card__host { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-top: 0.08rem; }
-  .tool-card__go {
+  .bm-card:hover .bm-card__badge { transform: scale(1.06); }
+  .bm-card__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .bm-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .bm-card__label {
+    font-family: var(--font-serif);
+    font-size: 0.96rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color var(--transition);
+  }
+  .bm-card:hover .bm-card__label { color: var(--brand); }
+  .bm-card__go {
     flex-shrink: 0;
     color: var(--text-muted);
-    transition: color var(--transition), transform var(--transition);
+    opacity: 0.45;
+    transition: opacity var(--transition), color var(--transition), transform var(--transition);
   }
-  .tool-card:hover .tool-card__go { color: var(--brand); transform: translate(2px, -2px); }
+  .bm-card:hover .bm-card__go {
+    opacity: 1;
+    color: var(--brand);
+    transform: translate(2px, -2px);
+  }
+  .bm-card__desc {
+    font-size: 0.8rem;
+    color: var(--text-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bm-card__host {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bm-empty {
+    margin: 2.5rem 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
 </style>
+
+<script>
+  let bmAc: AbortController | undefined;
+  function initBookmarksPage() {
+    bmAc?.abort();
+    bmAc = new AbortController();
+    const { signal } = bmAc;
+
+    const queryInput = document.getElementById('bm-query') as HTMLInputElement | null;
+    const statEl = document.getElementById('bm-stat');
+    const emptyEl = document.getElementById('bm-empty');
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.bm-tab')];
+    const groups = [...document.querySelectorAll<HTMLElement>('.bm-group')];
+    if (!queryInput || !tabs.length || !groups.length) return;
+
+    let activeCat = 'all';
+
+    function applyFilter() {
+      const q = (queryInput?.value ?? '').trim().toLowerCase();
+      let totalVisible = 0;
+
+      for (const g of groups) {
+        const catOk = activeCat === 'all' || g.dataset.group === activeCat;
+        const cards = [...g.querySelectorAll<HTMLElement>('.bm-card')];
+        let groupVisible = 0;
+        for (const c of cards) {
+          const hit = catOk && (!q || (c.dataset.hay ?? '').includes(q));
+          c.hidden = !hit;
+          if (hit) {
+            groupVisible++;
+            totalVisible++;
+          }
+        }
+        g.hidden = groupVisible === 0;
+      }
+
+      if (statEl) {
+        if (q || activeCat !== 'all') {
+          statEl.textContent = `${totalVisible} 项`;
+          statEl.hidden = false;
+        } else {
+          statEl.hidden = true;
+        }
+      }
+      if (emptyEl) emptyEl.hidden = totalVisible > 0;
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener(
+        'click',
+        () => {
+          activeCat = tab.dataset.cat ?? 'all';
+          for (const t of tabs) {
+            const on = t === tab;
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', String(on));
+          }
+          applyFilter();
+        },
+        { signal }
+      );
+    }
+
+    queryInput.addEventListener('input', applyFilter, { signal });
+    queryInput.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && queryInput.value) {
+          queryInput.value = '';
+          applyFilter();
+        }
+      },
+      { signal }
+    );
+  }
+
+  initBookmarksPage();
+  document.addEventListener('astro:page-load', initBookmarksPage);
+</script>
