@@ -10,8 +10,9 @@
 - GitHub 周榜：数据源为 github.com/trending?since=weekly，取真实的「stars this week」作为增长量。
 - Skills 榜：数据源为 skills-rank.com/api/skills（累计安装量）+ src/data/hot_snapshot.json（上周快照），
   两者相减得到本周安装增量并按增量排序；首期无快照时以累计量兜底并标注。
-- Vibe Coding 榜：数据源为 Hacker News Show HN（Algolia API），聚焦个人创作者使用 Claude Code / Cursor 等
-  AI Agent 亲手做出来的 Vibe Coding 独立作品/小产品，同时产出「总热度排行（历史总赞）」与「周增长量排行（近 7 天新晋与周增量）」。
+- Vibe Coding 榜：数据源为 vibetrend.dev（/trending 与 /trending/week），聚焦个人与独立开发者用 AI Agent
+  做出来的真实 Vibe Coding 作品，产出「总热度排行（按总 ★ 降序）」与「周增长量排行（本周趋势榜 + 快照周增量）」，
+  并为每个作品提供简洁中文说明（人工标注优先，新上榜项目自动翻译兜底）。
 - 路径基于脚本位置计算，本地与 CI 均可直接运行；CI 中配置 GITHUB_TOKEN 可提升 API 速率上限。
 - note 字段为人工标注的中文看点，重跑时按 repo / skill id 自动保留。
 """
@@ -31,28 +32,37 @@ SNAPSHOT = ROOT / "src/data/hot_snapshot.json"
 VIBE_SNAPSHOT = ROOT / "src/data/hot_vibe_snapshot.json"
 TRENDING_URL = "https://github.com/trending?since=weekly"
 SKILLS_API = "https://skills-rank.com/api/skills?limit=200"
-GITHUB_API = "https://api.github.com"
-HN_API = "https://hn.algolia.com/api/v1/search"
+VIBETREND_BASE = "https://www.vibetrend.dev"
+VIBETREND_TOTAL_URL = f"{VIBETREND_BASE}/trending"
+VIBETREND_WEEK_URL = f"{VIBETREND_BASE}/trending/week"
 HEADERS = {
     "Accept": "application/vnd.github+json",
-    "User-Agent": "myblog-hot-board",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
 }
 LIMIT = 10
 
-# Show HN 个人 Vibe Coding 作品检索词（聚焦「个人用 Agent 做出来的作品/应用/玩具」）
-VIBE_HN_QUERIES = [
-    "vibe coding",
-    "vibecoded",
-    "built with claude code",
-    "with claude code",
-    "built with cursor",
-]
-
-# 排除纯编程引擎/通用大厂 CLI 本身，聚焦个人创作者做出来的具体作品
-VIBE_EXCLUDE_RE = re.compile(
-    r"\b(official|benchmark|sdk|framework|wrapper for all)\b",
-    re.I,
-)
+# 精选 Vibe Coding 作品中文说明（按 vibetrend slug 匹配，确保高质量中文表达；新项目自动翻译兜底）
+VIBE_ZH_NOTES: dict[str, str] = {
+    "taste-skill": "专治 AI 生成「廉价模板感界面」的前端审美框架，让编码 Agent 产出高质感 UI",
+    "graphify": "把整个代码库转成可交互查询的知识图谱，帮助 AI 编程助手精准理解大型项目结构",
+    "chimera": "基于人类声道物理建模的浏览器端语音合成器，纯网页即可把玩声学发声原理",
+    "horizon": "用 Rust 100% 原版特性复刻重写的《我的世界》Java Edition 26.3 引擎",
+    "ai-video-breakdown-video-to-prompt-rea-video": "将参考视频自动拆解为逐镜头分镜脚本、提示词与完整制作方案",
+    "voicestudio": "开源本地语音克隆、配音、语音转文字与有声书制作一体工具，完全本地运行",
+    "andee": "免 Root 直接在安卓手机端运行的开源 AI Agent，可自主操作手机完成任务",
+    "open-compute": "单个 Rust 二进制即可自托管的开源 Cloudflare Workers 无服务器运行平台",
+    "hindsight": "为 AI Agent 打造的长期记忆系统，让助手跨会话持续学习并记住上下文",
+    "ecc": "面向 AI 编码 Agent 的操作层，集成技能管理、记忆、任务规划与安全护栏",
+    "cleanyourtv": "通过 Wi-Fi 一键给安卓电视与 Google TV 去除广告和预装臃肿软件",
+    "aerial": "致敬 Apple tvOS 的极简无广告国产安卓电视桌面，自带唯美航拍屏保",
+    "opengym-2": "免费开源的健身训练记录 App，支持制定计划、记录组数且数据完全归自己所有",
+    "ppt-master": "用 AI 将文档一键转换为原生可编辑的 PowerPoint 演示文稿，告别截图式 PPT",
+    "hypit": "用 AI Agent 拆解爆款短视频结构，一条命令批量生成 100 个创意变体",
+    "ui-ux-pro-max": "AI 驱动的专业级 UI/UX 设计智能工具包，内置多套高完成度设计系统规范",
+    "a2o-neon-dance-ai": "AI 霓虹舞蹈与动作视觉生成小应用，轻松创作赛博感音乐律动视频",
+    "audio2midi-free-local-audio-to-midi-plugin": "免费本地音频转 MIDI 插件，把人声或乐器录音直接变成可编辑乐谱轨道",
+    "cleanslop": "自动检测并清理 AI 生成内容中冗余“水词”与机械套话的精炼工具",
+}
 
 
 def github_headers(extra: dict | None = None) -> dict[str, str]:
@@ -198,128 +208,120 @@ def build_skills(items: list[dict], prev: dict[str, int], notes: dict[str, str])
     return enriched[:LIMIT], curr
 
 
-def detect_vibe_tool(title: str) -> str:
-    low = title.lower()
-    if "claude code" in low:
-        return "Claude Code"
-    if "cursor" in low:
-        return "Cursor"
-    if "codex" in low:
-        return "Codex"
-    if "claude" in low:
-        return "Claude"
-    if "bolt" in low or "lovable" in low or "v0" in low:
-        return "AI Builder"
-    return "Vibe Coding"
+def translate_zh_fallback(text: str) -> str:
+    """新上榜英文作品的轻量中文翻译兜底（免 Key，失败时返回空字符串保留原简介）。"""
+    clean = (text or "").strip()
+    if not clean:
+        return ""
+    if re.search(r"[\u4e00-\u9fa5]", clean):
+        return clean
+    try:
+        q = urllib.parse.quote(clean[:260])
+        u = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q={q}"
+        raw = get(u, {"Accept": "application/json"}, timeout=10)
+        data = json.loads(raw)
+        zh = "".join(seg[0] for seg in (data[0] or []) if seg and seg[0]).strip()
+        return zh
+    except Exception:
+        return ""
 
 
-def clean_show_hn_title(title: str) -> str:
-    return re.sub(r"^Show HN:\s*", "", (title or "").strip(), flags=re.I)
+def parse_vibetrend_page(page_html: str) -> list[dict]:
+    """解析 vibetrend.dev 榜单页面（/trending 或 /trending/week）。"""
+    rows = re.split(r'(?=<div class="w-8 shrink-0 text-center sm:w-10">)', page_html)[1:]
+    items: list[dict] = []
+    seen: set[str] = set()
+    for r in rows:
+        chunk = r.split("</li>")[0]
+        m_a = re.search(r'<a[^>]*hover:underline[^>]*href="(/app/([^"]+))"[^>]*>([^<]+)</a>', chunk)
+        if not m_a:
+            continue
+        path, slug, raw_title = m_a.group(1), m_a.group(2).strip(), m_a.group(3)
+        if slug in seen:
+            continue
+        seen.add(slug)
+
+        title = html.unescape(raw_title).strip()
+        m_tool = re.search(r'href="/built-with/[^"]+"[^>]*>.*?</span>([^<]+)</span>', chunk, re.S)
+        tool = html.unescape(m_tool.group(1)).strip() if m_tool else "Vibe Coding"
+        m_desc = re.search(r'<p class="mt-0\.5[^"]*"[^>]*>(.*?)</p>', chunk, re.S)
+        desc = html.unescape(re.sub(r"<[^>]+>", "", m_desc.group(1))).strip() if m_desc else ""
+        desc = re.sub(r"\s+", " ", desc)
+        m_img = re.search(r'<img[^>]*src="(/media/[^"]+)"', chunk)
+        thumb = f"{VIBETREND_BASE}{m_img.group(1)}" if m_img else ""
+
+        plain = html.unescape(re.sub(r"<[^>]+>", " ", chunk))
+        plain = re.sub(r"\s+", " ", plain)
+        m_star = re.search(r"★\s*([\d.]+[KkMm]?)", plain)
+        stars_text = m_star.group(1) if m_star else "0"
+        stars = parse_installs(stars_text)
+        m_date = re.search(r"([A-Z][a-z]{2}\s+\d{1,2},\s+\d{4})", plain)
+        date_str = m_date.group(1) if m_date else ""
+
+        items.append({
+            "id": slug,
+            "title": title,
+            "url": f"{VIBETREND_BASE}{path}",
+            "thumb": thumb,
+            "tool": tool,
+            "description": desc[:180],
+            "stars": stars,
+            "starsText": fmt(stars) if stars > 0 else stars_text,
+            "date": date_str,
+        })
+    return items
 
 
 def fetch_vibe_coding(prev: dict[str, int], notes: dict[str, str]) -> tuple[list[dict], list[dict], dict[str, int]]:
-    """从 Hacker News Show HN 抓取个人用 Agent 做的 Vibe Coding 作品，产出总热度 Top10 与本周热榜/周增长 Top10。"""
-    import time
+    """从 vibetrend.dev 抓取 Vibe Coding 作品双榜：
+    - 总热度排行：从 /trending 与 /trending/week 汇总后按总 ★ 降序 Top10
+    - 周增长量排行：直接采用 /trending/week 本周趋势 Top10，并叠加快照周增量
+    """
+    total_raw = parse_vibetrend_page(get(VIBETREND_TOTAL_URL, {"Accept": "text/html"}, timeout=25))
+    week_raw = parse_vibetrend_page(get(VIBETREND_WEEK_URL, {"Accept": "text/html"}, timeout=25))
+    if not total_raw and not week_raw:
+        raise RuntimeError("vibetrend.dev 未解析到任何作品")
 
-    now = int(time.time())
-    week_ago = now - 7 * 86400
-    all_pool: dict[str, dict] = {}
-    week_pool: dict[str, dict] = {}
+    merged: dict[str, dict] = {}
+    for item in total_raw + week_raw:
+        sid = item["id"]
+        if sid not in merged or item["stars"] > merged[sid]["stars"]:
+            merged[sid] = item
 
-    def ingest(hits: list[dict], target: dict[str, dict]):
-        for h in hits:
-            oid = str(h.get("objectID") or "").strip()
-            raw_title = (h.get("title") or "").strip()
-            if not oid or not raw_title:
-                continue
-            pts = int(h.get("points") or 0)
-            if pts < 2:
-                continue
-            title = clean_show_hn_title(raw_title)
-            if VIBE_EXCLUDE_RE.search(title):
-                continue
-            hn_url = f"https://news.ycombinator.com/item?id={oid}"
-            url = (h.get("url") or "").strip() or hn_url
-            created_at = (h.get("created_at") or "")[:10]
-            if oid not in target or pts > target[oid]["points"]:
-                target[oid] = {
-                    "id": f"hn:{oid}",
-                    "title": title[:140],
-                    "author": (h.get("author") or "maker").strip(),
-                    "url": url,
-                    "discussUrl": hn_url,
-                    "tool": detect_vibe_tool(title),
-                    "points": pts,
-                    "comments": int(h.get("num_comments") or 0),
-                    "date": created_at,
-                }
+    curr: dict[str, int] = {sid: it["stars"] for sid, it in merged.items()}
 
-    # 1) 历史总热度池（Show HN 全时段高赞个人 Vibe Coding 作品）
-    for q in VIBE_HN_QUERIES:
-        try:
-            u = f"{HN_API}?query={urllib.parse.quote(q)}&tags=show_hn&hitsPerPage=15"
-            data = json.loads(get(u, {"Accept": "application/json"}, timeout=20))
-            ingest(data.get("hits") or [], all_pool)
-        except Exception as e:
-            print(f"[vibe-all] 查询失败 {q}: {e}")
-
-    # 2) 近 7 天周榜池（最近一周新发布并获得热度的个人 Vibe Coding 作品）
-    for q in ["vibe coding", "claude code", "cursor", "claude", "codex"]:
-        try:
-            u = (
-                f"{HN_API}?query={urllib.parse.quote(q)}&tags=show_hn"
-                f"&numericFilters=created_at_i>{week_ago}&hitsPerPage=15"
-            )
-            data = json.loads(get(u, {"Accept": "application/json"}, timeout=20))
-            ingest(data.get("hits") or [], week_pool)
-        except Exception as e:
-            print(f"[vibe-week] 查询失败 {q}: {e}")
-
-    if not all_pool and not week_pool:
-        raise RuntimeError("Show HN Vibe Coding 作品未抓取到任何数据")
-
-    # 合并快照并计算真实周增量：
-    # - 若在过去 7 天新发布，其全部 points 即为本周新增热度（isNew=True）
-    # - 否则若上周快照已有记录，用 curr - prev 作为周增量
-    merged = {**all_pool, **week_pool}
-    curr: dict[str, int] = {item["id"]: item["points"] for item in merged.values()}
-
-    def enrich(item: dict, is_recent_week: bool) -> dict:
-        vid = item["id"]
-        pts = item["points"]
-        if is_recent_week:
-            growth = pts
-            growth_text = f"+{fmt(pts)}"
-        elif vid in prev:
-            growth = max(0, pts - prev[vid])
-            growth_text = f"+{fmt(growth)}"
+    def enrich(item: dict, week_rank: int | None = None) -> dict:
+        sid = item["id"]
+        stars = item["stars"]
+        growth = stars - prev[sid] if sid in prev else None
+        if growth is not None:
+            growth_text = f"+{fmt(growth)}" if growth >= 0 else fmt(growth)
+        elif week_rank is not None:
+            growth_text = f"本周趋势 #{week_rank}"
         else:
-            growth = None
-            growth_text = "历史高赞"
+            growth_text = "首期基线"
+
+        zh = notes.get(sid) or VIBE_ZH_NOTES.get(sid) or translate_zh_fallback(item["description"])
         return {
             **item,
-            "pointsText": fmt(pts),
             "growth": growth,
             "growthText": growth_text,
-            "note": notes.get(vid, ""),
+            "note": zh,
         }
 
-    total_enriched = [enrich(v, k in week_pool) for k, v in merged.items()]
-    by_total = sorted(total_enriched, key=lambda x: (x["points"], x["comments"]), reverse=True)[:LIMIT]
+    # 总热度排行：按总 ★ 降序取前 10
+    by_total_raw = sorted(merged.values(), key=lambda x: x["stars"], reverse=True)[:LIMIT]
+    week_rank_map = {it["id"]: idx for idx, it in enumerate(week_raw, 1)}
+    by_total = [enrich(it, week_rank_map.get(it["id"])) for it in by_total_raw]
 
-    # 周增长榜优先展示近 7 天新晋高赞作品 + 历史作品本周有明显增量的条目
-    weekly_candidates = [
-        enrich(v, k in week_pool)
-        for k, v in merged.items()
-        if (k in week_pool) or (v["id"] in prev and v["points"] > prev[v["id"]])
-    ]
-    if not weekly_candidates:
-        weekly_candidates = total_enriched
-    by_weekly = sorted(
-        weekly_candidates,
-        key=lambda x: (x["growth"] or 0, x["comments"], x["points"]),
-        reverse=True,
-    )[:LIMIT]
+    # 周增长量排行：优先按真实周增量（有快照时），首期采用 vibetrend 官方本周趋势 Top10
+    if any(it["id"] in prev and it["stars"] > prev[it["id"]] for it in week_raw[:30]):
+        weekly_enriched = [enrich(it, idx) for idx, it in enumerate(week_raw, 1)]
+        weekly_enriched.sort(key=lambda x: (x["growth"] is not None, x["growth"] or 0, x["stars"]), reverse=True)
+        by_weekly = weekly_enriched[:LIMIT]
+    else:
+        by_weekly = [enrich(it, idx) for idx, it in enumerate(week_raw[:LIMIT], 1)]
+
     return by_total, by_weekly, curr
 
 
@@ -331,14 +333,13 @@ def render_vibe_list(const_name: str, items: list[dict]) -> str:
             f"    rank: {rank},",
             f"    id: '{esc(item['id'])}',",
             f"    title: '{esc(item['title'])}',",
-            f"    author: '{esc(item['author'])}',",
             f"    url: '{esc(item['url'])}',",
-            f"    discussUrl: '{esc(item['discussUrl'])}',",
+            f"    thumb: '{esc(item['thumb'])}',",
             f"    tool: '{esc(item['tool'])}',",
+            f"    description: '{esc(item['description'])}',",
             f"    date: '{esc(item['date'])}',",
-            f"    points: {item['points']},",
-            f"    pointsText: '{esc(item['pointsText'])}',",
-            f"    comments: {item['comments']},",
+            f"    stars: {item['stars']},",
+            f"    starsText: '{esc(item['starsText'])}',",
             f"    growth: {item['growth'] if item['growth'] is not None else 'null'},",
             f"    growthText: '{esc(item['growthText'])}',",
             f"    note: '{esc(item['note'])}',",
@@ -492,14 +493,13 @@ def main():
         "  rank: number;\n"
         "  id: string;\n"
         "  title: string;\n"
-        "  author: string;\n"
         "  url: string;\n"
-        "  discussUrl: string;\n"
+        "  thumb: string;\n"
         "  tool: string;\n"
+        "  description: string;\n"
         "  date: string;\n"
-        "  points: number;\n"
-        "  pointsText: string;\n"
-        "  comments: number;\n"
+        "  stars: number;\n"
+        "  starsText: string;\n"
         "  growth: number | null;\n"
         "  growthText: string;\n"
         "  note: string;\n"
