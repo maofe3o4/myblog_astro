@@ -83,8 +83,10 @@
 
   --header-h: 64px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --transition: 160ms var(--ease);
-  --enter: 320ms ease-out;
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition: 180ms var(--ease);
+  --enter: 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- 2. 深色主题（冷石墨阶梯） ---------- */
@@ -154,10 +156,10 @@ html {
    现改为在 astro:page-load 时由 JS 给 #main 加 .is-entering 重放本动画（纯位移+淡入，无缩放、无残留）。 */
 @media (prefers-reduced-motion: no-preference) {
   #main.is-entering {
-    animation: contentIn var(--enter) both;
+    animation: contentIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   @keyframes contentIn {
-    from { opacity: 0; transform: translateY(16px); }
+    from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: none; }
   }
 }
@@ -327,11 +329,12 @@ th { background: var(--surface-2); }
   color: var(--text-soft);
   cursor: pointer;
   flex-shrink: 0;
-  transition: color var(--transition), background var(--transition), transform var(--transition);
+  transition: color var(--transition), background var(--transition), transform 340ms var(--ease-spring);
 }
-.icon-btn:hover { color: var(--text); background: var(--surface-2); }
-.icon-btn:active { transform: scale(0.9); }
-.icon-btn svg { display: block; }
+.icon-btn:hover { color: var(--text); background: color-mix(in srgb, var(--surface-2) 72%, transparent); }
+.icon-btn:hover svg { transform: rotate(10deg) scale(1.06); }
+.icon-btn:active { transform: scale(0.84); }
+.icon-btn svg { display: block; transition: transform 360ms var(--ease-spring); }
 
 /* 全局错峰入场：列表/卡片/区块加 class="reveal"，可选 style="--i:n" 控错峰 */
 .reveal {

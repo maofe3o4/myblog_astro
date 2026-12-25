@@ -211,21 +211,40 @@ export function initHeader(): void {
 
   input?.addEventListener('input', () => render(input.value));
 
-  // ---------- 导航选中药丸：随 .is-active 平滑滑动到当前项 ----------
-  const moveIndicator = () => {
-    const nav = document.querySelector('.nav');
+  // ---------- 导航选中药丸：点击瞬间零延迟预动 + 420ms 指数缓出滑动 ----------
+  let indicatorReady = false;
+  const moveIndicator = (targetEl?: HTMLElement | null) => {
+    const nav = document.querySelector<HTMLElement>('.nav');
     const indicator = nav?.querySelector<HTMLElement>('.nav__indicator');
-    const active = nav?.querySelector<HTMLElement>('.nav__link.is-active');
+    const active = targetEl !== undefined ? targetEl : nav?.querySelector<HTMLElement>('.nav__link.is-active');
     if (!nav || !indicator) return;
     if (!active) {
       indicator.style.opacity = '0';
       indicator.style.width = '0px';
       return;
     }
-    indicator.style.width = active.offsetWidth + 'px';
-    indicator.style.transform = `translateY(-50%) translateX(${active.offsetLeft}px)`;
+    indicator.style.width = `${active.offsetWidth}px`;
+    indicator.style.height = `${Math.max(30, active.offsetHeight - 2)}px`;
+    indicator.style.transform = `translate3d(${active.offsetLeft}px, -50%, 0)`;
     indicator.style.opacity = '1';
+
+    if (!indicatorReady) {
+      indicatorReady = true;
+      // 首次落位完成后再启用过渡，防止首屏刷新时药丸从左侧飞入
+      requestAnimationFrame(() => nav.classList.add('is-indicator-ready'));
+    }
   };
+
+  // 点击瞬间立刻预动滑块，无需苦等新页面 DOM 交换才启动，带来苹果级零延迟丝滑感
+  document.querySelectorAll<HTMLAnchorElement>('.nav__link').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      document.querySelectorAll<HTMLAnchorElement>('.nav__link').forEach((a) =>
+        a.classList.toggle('is-active', a === link)
+      );
+      moveIndicator(link);
+    });
+  });
 
   const syncHeader = () => {
     const path = location.pathname;
@@ -238,14 +257,158 @@ export function initHeader(): void {
     moveIndicator();
   };
 
+  // ---------- 页面内丝滑滑动药丸 & 书签筛选（由主包统一驱动，确保生产构建 100% 生效） ----------
+  let pageUiAc: AbortController | undefined;
+  const initPageTabsAndFilters = () => {
+    pageUiAc?.abort();
+    pageUiAc = new AbortController();
+    const { signal } = pageUiAc;
+
+    // 1) 热点页：主 Tab & Vibe Coding 二级 Tab 滑动药丸
+    const bindRadioGlider = (barId: string, radioName: string) => {
+      const bar = document.getElementById(barId);
+      const glider = bar?.querySelector<HTMLElement>('.tab-glider');
+      const radios = [...document.querySelectorAll<HTMLInputElement>(`input[name="${radioName}"]`)];
+      if (!bar || !glider || !radios.length) return () => {};
+
+      let ready = false;
+      const sync = () => {
+        const checked = radios.find((r) => r.checked) ?? radios[0];
+        const label = bar.querySelector<HTMLElement>(`label[for="${checked.id}"]`);
+        if (!label || !label.offsetWidth) return;
+        glider.style.width = `${label.offsetWidth}px`;
+        glider.style.transform = `translate3d(${label.offsetLeft}px, 0, 0)`;
+        glider.style.opacity = '1';
+        if (!ready) {
+          ready = true;
+          requestAnimationFrame(() => bar.classList.add('is-ready'));
+        }
+      };
+
+      radios.forEach((r) => r.addEventListener('change', sync, { signal }));
+      window.addEventListener('resize', sync, { signal });
+      sync();
+      return sync;
+    };
+
+    const syncHotMain = bindRadioGlider('hot-tabbar', 'hot-period');
+    const syncHotVibe = bindRadioGlider('vibe-seg', 'vibe-sort');
+    document.getElementById('hot-vibe')?.addEventListener(
+      'change',
+      () => requestAnimationFrame(syncHotVibe),
+      { signal }
+    );
+
+    // 2) 书签页：分类滑动药丸 + 即时关键词筛选
+    const bmWrap = document.getElementById('bm-tabs');
+    const bmGlider = document.getElementById('bm-glider');
+    const bmQuery = document.getElementById('bm-query') as HTMLInputElement | null;
+    const bmStat = document.getElementById('bm-stat');
+    const bmEmpty = document.getElementById('bm-empty');
+    const bmTabs = [...document.querySelectorAll<HTMLButtonElement>('.bm-tab')];
+    const bmGroups = [...document.querySelectorAll<HTMLElement>('.bm-group')];
+
+    let syncBm = () => {};
+    if (bmWrap && bmQuery && bmTabs.length && bmGroups.length) {
+      let activeCat = 'all';
+      let bmReady = false;
+
+      syncBm = (target?: HTMLElement | null) => {
+        if (!bmGlider) return;
+        const el = target ?? bmWrap.querySelector<HTMLElement>('.bm-tab.is-active');
+        if (!el || !el.offsetWidth) return;
+        const tc = el.style.getPropertyValue('--tc');
+        if (tc) bmGlider.style.setProperty('--bm-accent', tc);
+        else bmGlider.style.removeProperty('--bm-accent');
+        bmGlider.style.width = `${el.offsetWidth}px`;
+        bmGlider.style.height = `${el.offsetHeight}px`;
+        bmGlider.style.transform = `translate3d(${el.offsetLeft}px, ${el.offsetTop}px, 0)`;
+        bmGlider.style.opacity = '1';
+        if (!bmReady) {
+          bmReady = true;
+          requestAnimationFrame(() => bmWrap.classList.add('is-ready'));
+        }
+      };
+
+      const applyBmFilter = () => {
+        const q = (bmQuery.value ?? '').trim().toLowerCase();
+        let totalVisible = 0;
+        for (const g of bmGroups) {
+          const catOk = activeCat === 'all' || g.dataset.group === activeCat;
+          const cards = [...g.querySelectorAll<HTMLElement>('.bm-card')];
+          let groupVisible = 0;
+          for (const c of cards) {
+            const hit = catOk && (!q || (c.dataset.hay ?? '').includes(q));
+            c.hidden = !hit;
+            if (hit) {
+              groupVisible++;
+              totalVisible++;
+            }
+          }
+          g.hidden = groupVisible === 0;
+        }
+        if (bmStat) {
+          if (q || activeCat !== 'all') {
+            bmStat.textContent = `${totalVisible} 项`;
+            bmStat.hidden = false;
+          } else {
+            bmStat.hidden = true;
+          }
+        }
+        if (bmEmpty) bmEmpty.hidden = totalVisible > 0;
+      };
+
+      for (const tab of bmTabs) {
+        tab.addEventListener(
+          'click',
+          () => {
+            activeCat = tab.dataset.cat ?? 'all';
+            for (const t of bmTabs) {
+              const on = t === tab;
+              t.classList.toggle('is-active', on);
+              t.setAttribute('aria-selected', String(on));
+            }
+            syncBm(tab);
+            applyBmFilter();
+          },
+          { signal }
+        );
+      }
+
+      bmQuery.addEventListener('input', applyBmFilter, { signal });
+      bmQuery.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && bmQuery.value) {
+            bmQuery.value = '';
+            applyBmFilter();
+          }
+        },
+        { signal }
+      );
+      window.addEventListener('resize', () => syncBm(), { signal });
+      syncBm();
+    }
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        syncHotMain();
+        syncHotVibe();
+        syncBm();
+      });
+    }
+  };
+
   document.addEventListener('astro:page-load', () => {
     syncHeader();
     entranceMain();
+    initPageTabsAndFilters();
   });
 
   // 首次加载与字体就绪后定位药丸（字体加载会改变链接宽度）
   syncHeader();
   entranceMain();
-  window.addEventListener('resize', moveIndicator);
-  if (document.fonts?.ready) document.fonts.ready.then(moveIndicator);
+  initPageTabsAndFilters();
+  window.addEventListener('resize', () => moveIndicator());
+  if (document.fonts?.ready) document.fonts.ready.then(() => moveIndicator());
 }

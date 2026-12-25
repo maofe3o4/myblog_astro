@@ -47,6 +47,7 @@ function getBadgeChar(label: string): string {
     </div>
 
     <div class="bm-tabs" id="bm-tabs" role="tablist" aria-label="书签分类">
+      <span class="bm-glider" id="bm-glider" aria-hidden="true"></span>
       <button type="button" class="bm-tab is-active" data-cat="all" role="tab" aria-selected="true">
         <span>全部</span>
         <span class="bm-tab__count">{totalCount}</span>
@@ -170,26 +171,54 @@ function getBadgeChar(label: string): string {
   }
 
   .bm-tabs {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
   }
+  .bm-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bm-accent, var(--brand)) 15%, var(--bg-elevated));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--bm-accent, var(--brand)) 48%, transparent),
+      0 2px 10px color-mix(in srgb, var(--bm-accent, var(--brand)) 16%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    will-change: transform, width, height;
+  }
+  .bm-tabs.is-ready .bm-glider {
+    transition:
+      transform 420ms var(--ease-out-soft),
+      width 420ms var(--ease-out-soft),
+      height 260ms var(--ease-out-soft),
+      background 240ms var(--ease),
+      box-shadow 240ms var(--ease),
+      opacity 150ms ease;
+  }
   .bm-tab {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 0.38rem;
-    padding: 0.28rem 0.75rem;
+    padding: 0.3rem 0.78rem;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: var(--surface-2);
+    background: color-mix(in srgb, var(--surface-2) 72%, transparent);
     color: var(--text-soft);
     font: inherit;
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
-    transition: color var(--transition), border-color var(--transition), background var(--transition), transform var(--transition);
+    transition: color 220ms var(--ease), border-color 220ms var(--ease), background 220ms var(--ease), transform 320ms var(--ease-spring);
   }
-  .bm-tab:active { transform: scale(0.96); }
+  .bm-tab:active { transform: scale(0.94); }
   .bm-tab__dot {
     width: 6px;
     height: 6px;
@@ -203,12 +232,12 @@ function getBadgeChar(label: string): string {
   }
   .bm-tab:hover {
     color: var(--text);
-    border-color: color-mix(in srgb, var(--tc, var(--brand)) 50%, var(--border));
+    border-color: color-mix(in srgb, var(--tc, var(--brand)) 45%, var(--border));
   }
   .bm-tab.is-active {
     color: var(--tc, var(--brand));
-    border-color: color-mix(in srgb, var(--tc, var(--brand)) 58%, transparent);
-    background: color-mix(in srgb, var(--tc, var(--brand)) 14%, var(--bg-elevated));
+    border-color: transparent;
+    background: transparent;
   }
   .bm-tab.is-active .bm-tab__count { color: inherit; opacity: 0.85; }
 
@@ -348,82 +377,3 @@ function getBadgeChar(label: string): string {
     font-size: 0.95rem;
   }
 </style>
-
-<script>
-  let bmAc: AbortController | undefined;
-  function initBookmarksPage() {
-    bmAc?.abort();
-    bmAc = new AbortController();
-    const { signal } = bmAc;
-
-    const queryInput = document.getElementById('bm-query') as HTMLInputElement | null;
-    const statEl = document.getElementById('bm-stat');
-    const emptyEl = document.getElementById('bm-empty');
-    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.bm-tab')];
-    const groups = [...document.querySelectorAll<HTMLElement>('.bm-group')];
-    if (!queryInput || !tabs.length || !groups.length) return;
-
-    let activeCat = 'all';
-
-    function applyFilter() {
-      const q = (queryInput?.value ?? '').trim().toLowerCase();
-      let totalVisible = 0;
-
-      for (const g of groups) {
-        const catOk = activeCat === 'all' || g.dataset.group === activeCat;
-        const cards = [...g.querySelectorAll<HTMLElement>('.bm-card')];
-        let groupVisible = 0;
-        for (const c of cards) {
-          const hit = catOk && (!q || (c.dataset.hay ?? '').includes(q));
-          c.hidden = !hit;
-          if (hit) {
-            groupVisible++;
-            totalVisible++;
-          }
-        }
-        g.hidden = groupVisible === 0;
-      }
-
-      if (statEl) {
-        if (q || activeCat !== 'all') {
-          statEl.textContent = `${totalVisible} 项`;
-          statEl.hidden = false;
-        } else {
-          statEl.hidden = true;
-        }
-      }
-      if (emptyEl) emptyEl.hidden = totalVisible > 0;
-    }
-
-    for (const tab of tabs) {
-      tab.addEventListener(
-        'click',
-        () => {
-          activeCat = tab.dataset.cat ?? 'all';
-          for (const t of tabs) {
-            const on = t === tab;
-            t.classList.toggle('is-active', on);
-            t.setAttribute('aria-selected', String(on));
-          }
-          applyFilter();
-        },
-        { signal }
-      );
-    }
-
-    queryInput.addEventListener('input', applyFilter, { signal });
-    queryInput.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape' && queryInput.value) {
-          queryInput.value = '';
-          applyFilter();
-        }
-      },
-      { signal }
-    );
-  }
-
-  initBookmarksPage();
-  document.addEventListener('astro:page-load', initBookmarksPage);
-</script>

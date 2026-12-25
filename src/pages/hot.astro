@@ -54,7 +54,8 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     <input type="radio" name="hot-period" id="hot-skills" class="hot-radio" />
     <input type="radio" name="hot-period" id="hot-vibe" class="hot-radio" />
 
-    <div class="hot-tabbar" aria-label="榜单类型">
+    <div class="hot-tabbar" id="hot-tabbar" aria-label="榜单类型">
+      <span class="tab-glider" aria-hidden="true"></span>
       <label for="hot-github" class="hot-tab">GitHub 周榜</label>
       <label for="hot-skills" class="hot-tab">Skills 热榜</label>
       <label for="hot-vibe" class="hot-tab">Vibe Coding 榜</label>
@@ -136,7 +137,8 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
         <input type="radio" name="vibe-sort" id="vibe-weekly" class="hot-radio" />
 
         <div class="vibe-subbar">
-          <div class="vibe-seg" aria-label="Vibe Coding 排行维度">
+          <div class="vibe-seg" id="vibe-seg" aria-label="Vibe Coding 排行维度">
+            <span class="tab-glider tab-glider--brand" aria-hidden="true"></span>
             <label for="vibe-total" class="vibe-seg__btn">总热度排行</label>
             <label for="vibe-weekly" class="vibe-seg__btn">周增长量</label>
           </div>
@@ -233,18 +235,45 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     color: var(--text-muted);
   }
 
-  /* ---------- 纯 CSS 榜单切换：零 JS，规避组件脚本打包限制 ---------- */
+  /* ---------- 丝滑滑动药丸标签栏（420ms 指数缓出 + 弹簧按压） ---------- */
   .hot-radio { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
   .hot-tabbar {
+    position: relative;
     display: inline-flex;
-    gap: 0.3rem;
+    gap: 0.25rem;
     padding: 0.28rem;
-    margin-bottom: 1.1rem;
+    margin-bottom: 1.15rem;
     border-radius: 999px;
     background: var(--surface-2);
     border: 1px solid var(--border);
   }
+  .tab-glider {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: calc(100% - 8px);
+    width: 0;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    will-change: transform, width;
+  }
+  .tab-glider--brand {
+    background: var(--brand);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--brand) 35%, transparent);
+  }
+  .is-ready > .tab-glider {
+    transition:
+      transform 420ms var(--ease-out-soft),
+      width 420ms var(--ease-out-soft),
+      opacity 150ms ease;
+  }
   .hot-tab {
+    position: relative;
+    z-index: 1;
     padding: 0.38rem 1.15rem;
     border-radius: 999px;
     font-size: 0.9rem;
@@ -252,16 +281,17 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     color: var(--text-muted);
     cursor: pointer;
     user-select: none;
-    transition: color var(--transition), background var(--transition);
+    transition: color 220ms var(--ease), transform 320ms var(--ease-spring);
   }
   .hot-tab:hover { color: var(--text); }
+  .hot-tab:active { transform: scale(0.94); }
   #hot-github:checked ~ .hot-tabbar label[for='hot-github'],
   #hot-skills:checked ~ .hot-tabbar label[for='hot-skills'],
   #hot-vibe:checked ~ .hot-tabbar label[for='hot-vibe'] {
     color: var(--brand);
-    background: var(--bg-elevated);
-    box-shadow: var(--shadow-sm);
   }
+  /* 无 JS 兜底：glider 未就绪时仍显示背景 */
+  .hot-tabbar:not(.is-ready) label[for='hot-github'] { background: var(--bg-elevated); box-shadow: var(--shadow-sm); }
   #hot-github:focus-visible ~ .hot-tabbar label[for='hot-github'],
   #hot-skills:focus-visible ~ .hot-tabbar label[for='hot-skills'],
   #hot-vibe:focus-visible ~ .hot-tabbar label[for='hot-vibe'] {
@@ -274,10 +304,10 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   #hot-skills:checked ~ .hot-panel--skills,
   #hot-vibe:checked ~ .hot-panel--vibe {
     display: block;
-    animation: hot-panel-in var(--transition) both;
+    animation: hot-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   @keyframes hot-panel-in {
-    from { opacity: 0.35; transform: translateY(3px); }
+    from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: none; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -296,6 +326,7 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     margin-bottom: 0.85rem;
   }
   .vibe-seg {
+    position: relative;
     display: inline-flex;
     gap: 0.25rem;
     padding: 0.22rem;
@@ -304,6 +335,8 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     border: 1px solid var(--border);
   }
   .vibe-seg__btn {
+    position: relative;
+    z-index: 1;
     padding: 0.28rem 0.9rem;
     border-radius: 999px;
     font-size: 0.82rem;
@@ -311,15 +344,15 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     color: var(--text-muted);
     cursor: pointer;
     user-select: none;
-    transition: color var(--transition), background var(--transition);
+    transition: color 220ms var(--ease), transform 320ms var(--ease-spring);
   }
   .vibe-seg__btn:hover { color: var(--text); }
+  .vibe-seg__btn:active { transform: scale(0.94); }
   #vibe-total:checked ~ .vibe-subbar label[for='vibe-total'],
   #vibe-weekly:checked ~ .vibe-subbar label[for='vibe-weekly'] {
     color: #fff;
-    background: var(--brand);
-    box-shadow: var(--shadow-sm);
   }
+  .vibe-seg:not(.is-ready) label[for='vibe-total'] { background: var(--brand); }
   .vibe-subbar__date { font-size: 0.78rem; color: var(--text-muted); }
   .vibe-pane { display: none; }
   #vibe-total:checked ~ .vibe-pane--total,
