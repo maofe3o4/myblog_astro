@@ -10,8 +10,8 @@
 - GitHub 周榜：数据源为 github.com/trending?since=weekly，取真实的「stars this week」作为增长量。
 - Skills 榜：数据源为 skills-rank.com/api/skills（累计安装量）+ src/data/hot_snapshot.json（上周快照），
   两者相减得到本周安装增量并按增量排序；首期无快照时以累计量兜底并标注。
-- Vibe Coding 榜：结合精选核心 Vibe Coding 开源项目池 + GitHub Search API 动态发现（vibe-coding / coding agent），
-  同时产出「总热度排行（累计 Star）」与「周增长量排行（对比 src/data/hot_vibe_snapshot.json）」。
+- Vibe Coding 榜：数据源为 Hacker News Show HN（Algolia API），聚焦个人创作者使用 Claude Code / Cursor 等
+  AI Agent 亲手做出来的 Vibe Coding 独立作品/小产品，同时产出「总热度排行（历史总赞）」与「周增长量排行（近 7 天新晋与周增量）」。
 - 路径基于脚本位置计算，本地与 CI 均可直接运行；CI 中配置 GITHUB_TOKEN 可提升 API 速率上限。
 - note 字段为人工标注的中文看点，重跑时按 repo / skill id 自动保留。
 """
@@ -32,35 +32,27 @@ VIBE_SNAPSHOT = ROOT / "src/data/hot_vibe_snapshot.json"
 TRENDING_URL = "https://github.com/trending?since=weekly"
 SKILLS_API = "https://skills-rank.com/api/skills?limit=200"
 GITHUB_API = "https://api.github.com"
+HN_API = "https://hn.algolia.com/api/v1/search"
 HEADERS = {
     "Accept": "application/vnd.github+json",
     "User-Agent": "myblog-hot-board",
 }
 LIMIT = 10
 
-# 精选核心 Vibe Coding / AI 编程 Agent 开源项目池（确保头部代表项目稳定跟踪，并附带默认中文看点）
-VIBE_SEED_REPOS: dict[str, tuple[str, str]] = {
-    "anthropics/claude-code": ("CLI Agent", "Anthropic 官方终端编码 Agent，Vibe Coding 与 Agentic Engineering 的标杆"),
-    "openai/codex": ("CLI Agent", "OpenAI 官方开源终端编码 Agent，轻量本地沙箱执行"),
-    "google-gemini/gemini-cli": ("CLI Agent", "Google 官方开源终端 AI 编程助手，原生集成 Gemini 长上下文"),
-    "cline/cline": ("IDE 插件", "VS Code 最火的自主编程 Agent 插件，支持读写文件、跑命令与 MCP"),
-    "RooCodeInc/Roo-Code": ("IDE 插件", "多模式 AI 编程团队插件（Architect / Code / Debug），社区极度活跃"),
-    "Aider-AI/aider": ("CLI Agent", "老牌极客最爱的终端 AI 结对编程工具，Git 自动提交体验极佳"),
-    "All-Hands-AI/OpenHands": ("自主 Agent", "全自主软件工程 Agent 平台，能独立浏览网页、写代码并跑通测试"),
-    "anomalyco/opencode": ("CLI Agent", "开源终端 AI 编程助手，精致 TUI 交互与多模型自由切换"),
-    "continuedev/continue": ("IDE 插件", "开源 AI 代码助手底座，支持 VS Code / JetBrains 与任意本地模型"),
-    "stackblitz-labs/bolt.diy": ("全栈生成", "开源版 Bolt.new，一句话在浏览器里生成、预览并部署全栈应用"),
-    "zed-industries/zed": ("AI 编辑器", "Rust 打造的高性能现代编辑器，深度内置 Agentic Coding 工作流"),
-    "TabbyML/tabby": ("自托管补全", "可私有化部署的开源 AI 代码补全引擎，注重隐私与团队内网使用"),
-    "Plandex-AI/plandex": ("CLI Agent", "面向大型代码库的终端 AI 编程引擎，支持多文件分步规划与 diff 审阅"),
-    "BrowserOS-ai/BrowserOS": ("AI 工具", "开源 AI 原生浏览器，常与 Vibe Coding Agent 配合做前端联调"),
-    "shanraisshan/claude-code-best-practice": ("实践指南", "从 Vibe Coding 走向 Agentic Engineering 的高星实战手册"),
-}
-
-VIBE_SEARCH_QUERIES = [
-    "topic:vibe-coding stars:>500",
-    '"vibe coding" in:name,description stars:>1000',
+# Show HN 个人 Vibe Coding 作品检索词（聚焦「个人用 Agent 做出来的作品/应用/玩具」）
+VIBE_HN_QUERIES = [
+    "vibe coding",
+    "vibecoded",
+    "built with claude code",
+    "with claude code",
+    "built with cursor",
 ]
+
+# 排除纯编程引擎/通用大厂 CLI 本身，聚焦个人创作者做出来的具体作品
+VIBE_EXCLUDE_RE = re.compile(
+    r"\b(official|benchmark|sdk|framework|wrapper for all)\b",
+    re.I,
+)
 
 
 def github_headers(extra: dict | None = None) -> dict[str, str]:
@@ -206,84 +198,126 @@ def build_skills(items: list[dict], prev: dict[str, int], notes: dict[str, str])
     return enriched[:LIMIT], curr
 
 
+def detect_vibe_tool(title: str) -> str:
+    low = title.lower()
+    if "claude code" in low:
+        return "Claude Code"
+    if "cursor" in low:
+        return "Cursor"
+    if "codex" in low:
+        return "Codex"
+    if "claude" in low:
+        return "Claude"
+    if "bolt" in low or "lovable" in low or "v0" in low:
+        return "AI Builder"
+    return "Vibe Coding"
+
+
+def clean_show_hn_title(title: str) -> str:
+    return re.sub(r"^Show HN:\s*", "", (title or "").strip(), flags=re.I)
+
+
 def fetch_vibe_coding(prev: dict[str, int], notes: dict[str, str]) -> tuple[list[dict], list[dict], dict[str, int]]:
-    """抓取 Vibe Coding 项目实时 Star 数，生成「总热度 Top10」与「周增长量 Top10」。"""
-    pool: dict[str, dict] = {}
+    """从 Hacker News Show HN 抓取个人用 Agent 做的 Vibe Coding 作品，产出总热度 Top10 与本周热榜/周增长 Top10。"""
+    import time
 
-    # 1) 单次批量查询精选核心跟踪池（大幅减少 API 请求次数，避免匿名限流）
-    seed_keys = list(VIBE_SEED_REPOS.keys())
-    for i in range(0, len(seed_keys), 8):
-        batch = seed_keys[i : i + 8]
-        q_batch = " ".join(f"repo:{r}" for r in batch)
-        try:
-            url = f"{GITHUB_API}/search/repositories?q={urllib.parse.quote(q_batch)}&per_page=20"
-            data = json.loads(get(url, timeout=25))
-            for item in data.get("items") or []:
-                repo = item.get("full_name") or ""
-                if not repo:
-                    continue
-                # 按不区分大小写匹配回 seed 元信息
-                meta = next((v for k, v in VIBE_SEED_REPOS.items() if k.lower() == repo.lower()), ("Vibe Coding", ""))
-                pool[repo.lower()] = {
-                    "repo": repo,
-                    "url": item.get("html_url") or f"https://github.com/{repo}",
-                    "description": re.sub(r"\s+", " ", (item.get("description") or "").strip())[:180],
-                    "language": item.get("language") or "Other",
-                    "tag": meta[0],
-                    "stars": int(item.get("stargazers_count") or 0),
-                    "default_note": meta[1],
+    now = int(time.time())
+    week_ago = now - 7 * 86400
+    all_pool: dict[str, dict] = {}
+    week_pool: dict[str, dict] = {}
+
+    def ingest(hits: list[dict], target: dict[str, dict]):
+        for h in hits:
+            oid = str(h.get("objectID") or "").strip()
+            raw_title = (h.get("title") or "").strip()
+            if not oid or not raw_title:
+                continue
+            pts = int(h.get("points") or 0)
+            if pts < 2:
+                continue
+            title = clean_show_hn_title(raw_title)
+            if VIBE_EXCLUDE_RE.search(title):
+                continue
+            hn_url = f"https://news.ycombinator.com/item?id={oid}"
+            url = (h.get("url") or "").strip() or hn_url
+            created_at = (h.get("created_at") or "")[:10]
+            if oid not in target or pts > target[oid]["points"]:
+                target[oid] = {
+                    "id": f"hn:{oid}",
+                    "title": title[:140],
+                    "author": (h.get("author") or "maker").strip(),
+                    "url": url,
+                    "discussUrl": hn_url,
+                    "tool": detect_vibe_tool(title),
+                    "points": pts,
+                    "comments": int(h.get("num_comments") or 0),
+                    "date": created_at,
                 }
-        except Exception as e:
-            print(f"[vibe] 批量查询失败: {e}")
 
-    # 2) 动态发现 GitHub 上高星 Vibe Coding 项目
-    for q in VIBE_SEARCH_QUERIES:
+    # 1) 历史总热度池（Show HN 全时段高赞个人 Vibe Coding 作品）
+    for q in VIBE_HN_QUERIES:
         try:
-            url = f"{GITHUB_API}/search/repositories?q={urllib.parse.quote(q)}&sort=stars&order=desc&per_page=15"
-            data = json.loads(get(url, timeout=25))
-            for item in data.get("items") or []:
-                repo = item.get("full_name") or ""
-                if not repo or repo.lower() in pool:
-                    continue
-                pool[repo.lower()] = {
-                    "repo": repo,
-                    "url": item.get("html_url") or f"https://github.com/{repo}",
-                    "description": re.sub(r"\s+", " ", (item.get("description") or "").strip())[:180],
-                    "language": item.get("language") or "Other",
-                    "tag": "Vibe Coding",
-                    "stars": int(item.get("stargazers_count") or 0),
-                    "default_note": "",
-                }
+            u = f"{HN_API}?query={urllib.parse.quote(q)}&tags=show_hn&hitsPerPage=15"
+            data = json.loads(get(u, {"Accept": "application/json"}, timeout=20))
+            ingest(data.get("hits") or [], all_pool)
         except Exception as e:
-            print(f"[vibe] 搜索失败 {q}: {e}")
+            print(f"[vibe-all] 查询失败 {q}: {e}")
 
-    if not pool:
-        raise RuntimeError("Vibe Coding 榜单未抓取到任何仓库")
+    # 2) 近 7 天周榜池（最近一周新发布并获得热度的个人 Vibe Coding 作品）
+    for q in ["vibe coding", "claude code", "cursor", "claude", "codex"]:
+        try:
+            u = (
+                f"{HN_API}?query={urllib.parse.quote(q)}&tags=show_hn"
+                f"&numericFilters=created_at_i>{week_ago}&hitsPerPage=15"
+            )
+            data = json.loads(get(u, {"Accept": "application/json"}, timeout=20))
+            ingest(data.get("hits") or [], week_pool)
+        except Exception as e:
+            print(f"[vibe-week] 查询失败 {q}: {e}")
 
-    curr: dict[str, int] = {}
-    enriched: list[dict] = []
-    for entry in pool.values():
-        repo = entry["repo"]
-        stars = entry["stars"]
-        curr[repo] = stars
-        growth = stars - prev[repo] if repo in prev else None
-        enriched.append({
-            "repo": repo,
-            "url": entry["url"],
-            "description": entry["description"],
-            "language": entry["language"],
-            "tag": entry["tag"],
-            "stars": stars,
-            "starsText": fmt(stars),
+    if not all_pool and not week_pool:
+        raise RuntimeError("Show HN Vibe Coding 作品未抓取到任何数据")
+
+    # 合并快照并计算真实周增量：
+    # - 若在过去 7 天新发布，其全部 points 即为本周新增热度（isNew=True）
+    # - 否则若上周快照已有记录，用 curr - prev 作为周增量
+    merged = {**all_pool, **week_pool}
+    curr: dict[str, int] = {item["id"]: item["points"] for item in merged.values()}
+
+    def enrich(item: dict, is_recent_week: bool) -> dict:
+        vid = item["id"]
+        pts = item["points"]
+        if is_recent_week:
+            growth = pts
+            growth_text = f"+{fmt(pts)}"
+        elif vid in prev:
+            growth = max(0, pts - prev[vid])
+            growth_text = f"+{fmt(growth)}"
+        else:
+            growth = None
+            growth_text = "历史高赞"
+        return {
+            **item,
+            "pointsText": fmt(pts),
             "growth": growth,
-            "growthText": (f"+{fmt(growth)}" if growth is not None else "首期基线"),
-            "note": notes.get(repo) or entry["default_note"],
-        })
+            "growthText": growth_text,
+            "note": notes.get(vid, ""),
+        }
 
-    by_total = sorted(enriched, key=lambda x: x["stars"], reverse=True)[:LIMIT]
+    total_enriched = [enrich(v, k in week_pool) for k, v in merged.items()]
+    by_total = sorted(total_enriched, key=lambda x: (x["points"], x["comments"]), reverse=True)[:LIMIT]
+
+    # 周增长榜优先展示近 7 天新晋高赞作品 + 历史作品本周有明显增量的条目
+    weekly_candidates = [
+        enrich(v, k in week_pool)
+        for k, v in merged.items()
+        if (k in week_pool) or (v["id"] in prev and v["points"] > prev[v["id"]])
+    ]
+    if not weekly_candidates:
+        weekly_candidates = total_enriched
     by_weekly = sorted(
-        enriched,
-        key=lambda x: (x["growth"] is not None, x["growth"] if x["growth"] is not None else x["stars"]),
+        weekly_candidates,
+        key=lambda x: (x["growth"] or 0, x["comments"], x["points"]),
         reverse=True,
     )[:LIMIT]
     return by_total, by_weekly, curr
@@ -295,19 +329,22 @@ def render_vibe_list(const_name: str, items: list[dict]) -> str:
         lines.append("\n".join([
             "  {",
             f"    rank: {rank},",
-            f"    repo: '{esc(item['repo'])}',",
+            f"    id: '{esc(item['id'])}',",
+            f"    title: '{esc(item['title'])}',",
+            f"    author: '{esc(item['author'])}',",
             f"    url: '{esc(item['url'])}',",
-            f"    description: '{esc(item['description'])}',",
-            f"    language: '{esc(item['language'])}',",
-            f"    tag: '{esc(item['tag'])}',",
-            f"    stars: {item['stars']},",
-            f"    starsText: '{esc(item['starsText'])}',",
+            f"    discussUrl: '{esc(item['discussUrl'])}',",
+            f"    tool: '{esc(item['tool'])}',",
+            f"    date: '{esc(item['date'])}',",
+            f"    points: {item['points']},",
+            f"    pointsText: '{esc(item['pointsText'])}',",
+            f"    comments: {item['comments']},",
             f"    growth: {item['growth'] if item['growth'] is not None else 'null'},",
             f"    growthText: '{esc(item['growthText'])}',",
             f"    note: '{esc(item['note'])}',",
             "  },",
         ]))
-    return f"export const {const_name}: VibeRepo[] = [\n" + "\n".join(lines) + "\n];\n"
+    return f"export const {const_name}: VibeProject[] = [\n" + "\n".join(lines) + "\n];\n"
 
 
 def render(
@@ -451,15 +488,18 @@ def main():
         "  growthText: string;\n"
         "  note: string;\n"
         "}\n\n"
-        "export interface VibeRepo {\n"
+        "export interface VibeProject {\n"
         "  rank: number;\n"
-        "  repo: string;\n"
+        "  id: string;\n"
+        "  title: string;\n"
+        "  author: string;\n"
         "  url: string;\n"
-        "  description: string;\n"
-        "  language: string;\n"
-        "  tag: string;\n"
-        "  stars: number;\n"
-        "  starsText: string;\n"
+        "  discussUrl: string;\n"
+        "  tool: string;\n"
+        "  date: string;\n"
+        "  points: number;\n"
+        "  pointsText: string;\n"
+        "  comments: number;\n"
         "  growth: number | null;\n"
         "  growthText: string;\n"
         "  note: string;\n"

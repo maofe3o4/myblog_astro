@@ -34,11 +34,12 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
 >
   <div class="page-head">
     <h1>✦ 前沿热点</h1>
-    <p class="muted">不是热点新闻，是值得动手的技术。覆盖 GitHub 周榜、Agent Skills 热榜，以及 Vibe Coding 项目总热度与周增长双榜。</p>
+    <p class="muted">不是热点新闻，是值得动手的技术与灵感。覆盖 GitHub 周榜、Agent Skills 热榜，以及个人创作者用 AI Agent 做的 Vibe Coding 作品双榜。</p>
     <p class="page-meta">
-      <span>数据源：GitHub Trending · GitHub API · skills-rank.com</span>
+      <span>数据源：GitHub Trending · Show HN · skills-rank.com</span>
       <span>更新于 {HOT_UPDATED_AT}</span>
       <a href="https://github.com/trending?since=weekly" target="_blank" rel="noopener noreferrer">GitHub Trending ↗</a>
+      <a href="https://news.ycombinator.com/show" target="_blank" rel="noopener noreferrer">Show HN ↗</a>
       <a href="https://www.skills.sh/" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>
     </p>
   </div>
@@ -139,34 +140,35 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
 
         <div class="vibe-pane vibe-pane--total">
           <div class="hot-panel__meta">
-            <span>按 GitHub 累计 Star 总热度降序 Top {VIBE_TOTAL.length}</span>
-            <span>涵盖核心 AI Coding Agent 与 Vibe Coding 生态</span>
+            <span>个人用 AI Agent 做的 Vibe Coding 作品 · 按历史总赞降序 Top {VIBE_TOTAL.length}</span>
+            <span>数据源：Hacker News Show HN</span>
           </div>
           <ol class="hot-list">
             {VIBE_TOTAL.map((item) => (
-              <li class="hot-item">
+              <li class="hot-item hot-item--vibe">
                 <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
                   <span class:list={['hot-item__rank', item.rank <= 3 && `is-top is-top-${item.rank}`]}>
                     {String(item.rank).padStart(2, '0')}
                   </span>
                   <div class="hot-item__body">
                     <div class="hot-item__head">
-                      <span class="hot-item__repo">{item.repo}</span>
-                      <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
-                        {item.language}
-                      </span>
-                      {item.tag && <span class="hot-item__tag">{item.tag}</span>}
+                      <span class="hot-item__title">{item.title}</span>
+                      <span class="hot-item__tag">{item.tool}</span>
                     </div>
-                    {item.description && <p class="hot-item__desc">{item.description}</p>}
                     {item.note && <p class="hot-item__note">✦ {item.note}</p>}
                     <div class="hot-item__meta">
-                      <span class="hot-item__stars">★ {item.starsText} 总热度</span>
-                      <span>{item.growth !== null ? `本周 ${item.growthText}` : '首期基线 · 下周起记录周增量'}</span>
+                      <span class="hot-item__stars">▲ {item.pointsText} 总热度</span>
+                      <span>{item.comments} 条讨论</span>
+                      <span>@{item.author}</span>
+                      {item.date && <span>{item.date}</span>}
                     </div>
                   </div>
                   <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M7 17L17 7M17 7H8M17 7v9" />
                   </svg>
+                </a>
+                <a href={item.discussUrl} target="_blank" rel="noopener noreferrer" class="vibe-discuss" title="查看 Show HN 社区讨论">
+                  社区讨论 ↗
                 </a>
               </li>
             ))}
@@ -175,36 +177,37 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
 
         <div class="vibe-pane vibe-pane--weekly">
           <div class="hot-panel__meta">
-            <span>按本周新增 Star 降序 Top {VIBE_WEEKLY.length}</span>
-            <span>对比上周快照计算真实周增量</span>
+            <span>近 7 天新晋与本周高增长个人 Vibe Coding 作品 Top {VIBE_WEEKLY.length}</span>
+            <span>按本周新增热度降序</span>
           </div>
           <ol class="hot-list">
             {VIBE_WEEKLY.map((item) => (
-              <li class="hot-item">
+              <li class="hot-item hot-item--vibe">
                 <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
                   <span class:list={['hot-item__rank', item.rank <= 3 && `is-top is-top-${item.rank}`]}>
                     {String(item.rank).padStart(2, '0')}
                   </span>
                   <div class="hot-item__body">
                     <div class="hot-item__head">
-                      <span class="hot-item__repo">{item.repo}</span>
-                      <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
-                        {item.language}
-                      </span>
-                      {item.tag && <span class="hot-item__tag">{item.tag}</span>}
+                      <span class="hot-item__title">{item.title}</span>
+                      <span class="hot-item__tag">{item.tool}</span>
                     </div>
-                    {item.description && <p class="hot-item__desc">{item.description}</p>}
                     {item.note && <p class="hot-item__note">✦ {item.note}</p>}
                     <div class="hot-item__meta">
                       <span class="hot-item__stars">
-                        {item.growth !== null ? `↑ ${item.growthText} 本周新增 ★` : '首期基线 · 下周起显示周增量'}
+                        {item.growth !== null ? `↑ ${item.growthText} 本周新增` : `▲ ${item.pointsText}`}
                       </span>
-                      <span>累计 {item.starsText}</span>
+                      <span>累计 {item.pointsText} 赞 · {item.comments} 条讨论</span>
+                      <span>@{item.author}</span>
+                      {item.date && <span>{item.date}</span>}
                     </div>
                   </div>
                   <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M7 17L17 7M17 7H8M17 7v9" />
                   </svg>
+                </a>
+                <a href={item.discussUrl} target="_blank" rel="noopener noreferrer" class="vibe-discuss" title="查看 Show HN 社区讨论">
+                  社区讨论 ↗
                 </a>
               </li>
             ))}
@@ -331,6 +334,33 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
     color: var(--brand);
     background: var(--brand-soft);
     border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  }
+  .hot-item--vibe { position: relative; }
+  .hot-item__title {
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--text);
+    transition: color var(--transition);
+  }
+  .hot-item__link:hover .hot-item__title { color: var(--brand); }
+  .vibe-discuss {
+    position: absolute;
+    right: 1.1rem;
+    bottom: 0.78rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    transition: color var(--transition), border-color var(--transition);
+  }
+  .vibe-discuss:hover { color: var(--brand); border-color: var(--brand); }
+  @media (max-width: 560px) {
+    .vibe-discuss { position: static; display: inline-block; margin: 0 0 0.75rem 2.75rem; }
   }
 
   .hot-panel__meta {
