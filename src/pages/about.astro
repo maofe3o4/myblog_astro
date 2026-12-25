@@ -20,91 +20,105 @@ const stats = [
 ---
 
 <BaseLayout title="关于" description={`关于 ${SITE.name}`}>
-  <section class="about-hero">
-    <div class="about-hero__top">
-      <div class="about-hero__avatar">
-        <img src={PROFILE.avatar} alt={PROFILE.nickname} width="58" height="58" />
+  <section class="about-stage">
+    {/* 左栏：站点理念与宣言 */}
+    <div class="about-story">
+      <span class="about-kicker">ABOUT · 建站初衷</span>
+
+      <blockquote class="about-quote">
+        <p class="about-quote__text">
+          简单，直接，高效，<br />
+          <span class="about-quote__hl">最快速的知识传播</span>。
+        </p>
+      </blockquote>
+
+      <div class="about-co">
+        <span class="about-co__pill">AI 共建</span>
+        <p class="about-co__text">
+          该网站初期由个人维护，后续由 AI 完成（1% 的想法 + 99% 的 AI）。
+        </p>
       </div>
-      <div class="about-hero__ident">
-        <span class="about-hero__eyebrow">ABOUT · {SITE.name}</span>
-        <span class="about-hero__sig">{SITE.tagline}</span>
+
+      <div class="about-intro">
+        <p>
+          一个用 <strong>Astro 5</strong> 构建的技术博客，用来记录代码、设计与日常。
+          内容以可复用的笔记为主，覆盖算法、数据结构、后端、运维与数理基础，尽量用表格和公式把知识点压到最短。
+        </p>
+        <p>
+          除随笔与笔记外，还内置了 <strong>前沿热点</strong>（GitHub 周榜、Agent Skills 热榜与 Vibe Coding 作品双榜，由 GitHub Actions 每周自动刷新）与 <strong>精选书签</strong> 导航。
+        </p>
       </div>
     </div>
 
-    <h1 class="about-hero__manifesto">
-      简单，直接，高效，<br class="about-hero__br" />
-      <span class="about-hero__accent">最快速的知识传播</span>。
-    </h1>
-
-    <p class="about-hero__note">
-      该网站初期由个人维护，后续由 <strong>AI 完成</strong>（<strong>1% 的想法 + 99% 的 AI</strong>）。
-    </p>
-
-    <div class="about-hero__bar">
-      <div class="about-hero__facts">
-        <span>{allPosts.length} 篇文章</span>
-        <span>{notes.length} 篇技术笔记</span>
-        <span>1% 想法 + 99% AI</span>
+    {/* 右栏：个人身份铭牌 + 2×2 站点数据微格 */}
+    <aside class="about-card">
+      <div class="about-card__head">
+        <div class="about-card__avatar">
+          <img src={PROFILE.avatar} alt={PROFILE.nickname} width="72" height="72" />
+        </div>
+        <h1 class="about-card__name">{SITE.name}</h1>
+        <p class="about-card__en">{PROFILE.eyebrow}</p>
+        <p class="about-card__sig">{SITE.tagline}</p>
       </div>
-      <div class="about-hero__actions">
+
+      <div class="about-stats" aria-label="站点数据统计">
+        {stats.map((s) => (
+          <a href={s.href} class="about-stat">
+            <span class="about-stat__val">{s.value}</span>
+            <span class="about-stat__label">{s.label}</span>
+          </a>
+        ))}
+      </div>
+
+      <div class="about-card__actions">
         <a href={SITE.links.github} target="_blank" rel="noopener" class="btn btn--primary">GitHub ↗</a>
         <a href={`mailto:${SITE.links.email}`} class="btn">发送邮件</a>
       </div>
+    </aside>
+  </section>
+
+  <section class="about-details">
+    <div class="detail-box">
+      <h2>功能特性</h2>
+      <ul>
+        <li>文章列表与三栏文档阅读、左栏分类折叠、右栏目录跟随与上下篇导航</li>
+        <li>全局 <code>⌘K / Ctrl+K</code> 命令面板搜索、图片灯箱放大与代码块语言顶栏</li>
+        <li>KaTeX 数学公式、Shiki 双主题代码高亮与一键复制</li>
+        <li>明暗双主题、自适应毛玻璃音乐播放器、自定义主色色相与字体风格</li>
+        <li>热点周榜每周自动抓取更新，书签页支持 55+ 站点分类秒搜</li>
+      </ul>
+    </div>
+
+    <div class="detail-box">
+      <h2>技术架构</h2>
+      <ul>
+        <li><strong>Astro 5</strong> —— 内容驱动的静态站点生成，部署在 Vercel</li>
+        <li><strong>Content Collections</strong> —— 类型安全的 Markdown 文章管理</li>
+        <li><strong>原生 CSS 变量</strong> —— 零依赖的设计令牌、液态玻璃材质与主题系统</li>
+        <li><strong>GitHub Actions</strong> —— 每周定时拉取 GitHub / vibetrend / skills 榜单并触发重建</li>
+      </ul>
+      <p class="detail-box__contact">
+        欢迎通过 <a href={`mailto:${SITE.links.email}`}>邮件</a> 或
+        <a href={SITE.links.github} target="_blank" rel="noopener">GitHub</a> 与我交流想法或提建议。
+      </p>
     </div>
   </section>
-
-  <section class="bento" aria-label="站点数据统计">
-    {stats.map((s) => (
-      <a href={s.href} class="bento__card">
-        <span class="bento__val">{s.value}</span>
-        <span class="bento__label">{s.label}</span>
-      </a>
-    ))}
-  </section>
-
-  <div class="about-sheet prose">
-    <p>
-      一个用 <strong>Astro</strong> 构建的极简技术博客，用来记录代码、设计与日常。
-      内容以可复用的笔记为主，覆盖算法、数据结构、后端、运维与数理基础，尽量用表格和公式把知识点压到最短。
-    </p>
-    <p>
-      栏目包括随笔、笔记、书签导航与前沿热点。热点栏展示 GitHub 本周新增 Star 榜、Agent Skills 周增长榜与
-      Vibe Coding 作品双榜，由 GitHub Actions 每周自动抓取更新，用来盯住开源圈正在冒头的项目和学习方向。
-    </p>
-
-    <h2>功能亮点</h2>
-    <ul>
-      <li>文章列表与详情、随笔时间归档、笔记分类折叠与标签筛选</li>
-      <li>全局 <code>⌘K / Ctrl+K</code> 命令面板搜索、图片灯箱放大、阅读进度条与目录跟随</li>
-      <li>KaTeX 数学公式、Shiki 双主题代码高亮、语言顶栏与一键复制</li>
-      <li>明暗双主题、自适应毛玻璃音乐播放器、自定义主色色相与字体风格设置</li>
-      <li>热点周榜自动更新，数据源为 GitHub Trending、vibetrend.dev 与 skills-rank.com</li>
-    </ul>
-
-    <h2>技术栈</h2>
-    <ul>
-      <li><strong>Astro 5</strong> —— 内容驱动的静态站点生成，部署在 Vercel</li>
-      <li><strong>Content Collections</strong> —— 类型安全的 Markdown 文章管理</li>
-      <li><strong>原生 CSS 变量</strong> —— 零依赖的设计令牌、液态玻璃材质与主题系统</li>
-      <li><strong>GitHub Actions</strong> —— 每周定时抓取热榜并触发重建</li>
-    </ul>
-
-    <h2>联系我</h2>
-    <p>
-      欢迎通过
-      <a href={`mailto:${SITE.links.email}`}>邮件</a> 或
-      <a href={SITE.links.github} target="_blank" rel="noopener">GitHub</a>
-      与我交流。
-    </p>
-  </div>
 </BaseLayout>
 
 <style>
-  .about-hero {
+  /* ---------- 顶部双栏书房编辑台 ---------- */
+  .about-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.95fr);
+    gap: 1.25rem;
+    margin: 1.1rem 0 1.25rem;
+    align-items: stretch;
+  }
+
+  .about-story,
+  .about-card {
     position: relative;
     overflow: hidden;
-    margin: 1.1rem 0 1.25rem;
-    padding: clamp(1.6rem, 4vw, 2.5rem) clamp(1.4rem, 4vw, 2.4rem);
     border-radius: var(--radius-lg);
     background: var(--glass-bg-strong);
     backdrop-filter: blur(20px) saturate(165%);
@@ -112,168 +126,218 @@ const stats = [
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
   }
-  .about-hero::before {
+
+  .about-story {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.5rem, 3.5vw, 2.3rem);
+  }
+  .about-story::before {
     content: '';
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      460px circle at 92% 10%,
-      color-mix(in srgb, var(--brand) 14%, transparent),
+      420px circle at 8% 12%,
+      color-mix(in srgb, var(--brand) 12%, transparent),
       transparent 65%
     );
     pointer-events: none;
   }
-  .about-hero > * { position: relative; z-index: 1; }
+  .about-story > * { position: relative; z-index: 1; }
 
-  .about-hero__top {
+  .about-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+
+  .about-quote {
+    margin: 0 0 1.15rem;
+    padding: 0.15rem 0 0.15rem 1.15rem;
+    border-left: 3px solid var(--brand);
+    background: none;
+    border-radius: 0;
+  }
+  .about-quote__text {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.45rem, 2.8vw, 1.95rem);
+    font-weight: 600;
+    line-height: 1.42;
+    color: var(--text);
+  }
+  .about-quote__hl {
+    background: linear-gradient(120deg, var(--brand), color-mix(in srgb, var(--c3) 65%, var(--brand)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .about-co {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
-    margin-bottom: 1.35rem;
+    gap: 0.65rem;
+    padding: 0.55rem 0.85rem;
+    margin-bottom: 1.25rem;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--brand) 9%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
   }
-  .about-hero__avatar {
+  .about-co__pill {
     flex-shrink: 0;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    padding: 2px;
-    background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--c2) 72%, var(--brand)));
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 26%, transparent);
+    padding: 0.14rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--brand);
   }
-  .about-hero__avatar img {
+  .about-co__text {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-soft);
+    line-height: 1.5;
+  }
+
+  .about-intro p {
+    margin: 0 0 0.75rem;
+    font-size: 0.94rem;
+    color: var(--text-soft);
+    line-height: 1.78;
+  }
+  .about-intro p:last-child { margin-bottom: 0; }
+
+  /* ---------- 右栏：个人铭牌 ---------- */
+  .about-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.15rem;
+    padding: 1.5rem 1.35rem;
+  }
+  .about-card__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .about-card__avatar {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    padding: 2.5px;
+    background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--c2) 72%, var(--brand)));
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 28%, transparent);
+    margin-bottom: 0.75rem;
+  }
+  .about-card__avatar img {
     width: 100%;
     height: 100%;
     border-radius: 50%;
     object-fit: cover;
     border: 2px solid var(--bg-elevated);
   }
-  .about-hero__ident {
-    display: flex;
-    flex-direction: column;
-    gap: 0.18rem;
-    min-width: 0;
+  .about-card__name {
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.3;
   }
-  .about-hero__eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    color: var(--brand);
-    text-transform: uppercase;
-  }
-  .about-hero__sig {
-    font-size: 0.86rem;
+  .about-card__en {
+    margin: 0.25rem 0 0;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
     color: var(--text-muted);
   }
-
-  /* 杂志宣言大字：克制留白 + 重点词主题色高亮 */
-  .about-hero__manifesto {
-    margin: 0 0 1rem;
-    font-family: var(--font-serif);
-    font-size: clamp(1.85rem, 4.4vw, 2.85rem);
-    font-weight: 700;
-    line-height: 1.28;
-    letter-spacing: -0.01em;
-    color: var(--text);
-  }
-  .about-hero__accent {
-    color: var(--brand);
-  }
-
-  .about-hero__note {
-    margin: 0 0 1.45rem;
-    font-size: 0.95rem;
-    line-height: 1.7;
+  .about-card__sig {
+    margin: 0.45rem 0 0;
+    font-size: 0.86rem;
     color: var(--text-soft);
   }
-  .about-hero__note strong {
-    color: color-mix(in srgb, var(--brand) 86%, var(--text));
-    font-weight: 600;
-  }
 
-  .about-hero__bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.9rem 1.2rem;
-    padding-top: 1.1rem;
-    border-top: 1px solid var(--border);
-  }
-  .about-hero__facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.35rem;
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--text-soft);
-    font-variant-numeric: tabular-nums;
-  }
-  .about-hero__facts span {
-    position: relative;
-    padding-left: 0.7rem;
-  }
-  .about-hero__facts span::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 12px;
-    border-radius: 2px;
-    background: var(--brand);
-  }
-  .about-hero__actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
-  .about-hero__actions .btn { padding: 0.42rem 0.95rem; font-size: 0.86rem; }
-
-  .bento {
+  .about-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
   }
-  .bento__card {
+  .about-stat {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    padding: 0.95rem 0.6rem;
-    border-radius: var(--radius);
-    background: var(--bg-elevated);
+    padding: 0.65rem 0.45rem;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-2) 72%, transparent);
     border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
     color: inherit;
-    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    transition: transform var(--transition), border-color var(--transition), background var(--transition);
   }
-  .bento__card:hover {
+  .about-stat:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--brand) 48%, var(--border));
-    box-shadow: var(--shadow);
+    border-color: color-mix(in srgb, var(--brand) 48%, transparent);
+    background: var(--brand-soft);
     color: inherit;
   }
-  .bento__val {
+  .about-stat__val {
     font-family: var(--font-serif);
-    font-size: 1.35rem;
+    font-size: 1.15rem;
     font-weight: 700;
     color: var(--brand);
     font-variant-numeric: tabular-nums;
   }
-  .bento__label { font-size: 0.78rem; color: var(--text-muted); }
+  .about-stat__label { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.1rem; }
 
-  .about-sheet {
-    padding: clamp(1.35rem, 3.5vw, 2rem);
+  .about-card__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .about-card__actions .btn {
+    justify-content: center;
+    padding: 0.48rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  /* ---------- 下方双栏详情 ---------- */
+  .about-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .detail-box {
+    padding: 1.4rem 1.55rem;
     border-radius: var(--radius-lg);
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
   }
-  .about-sheet h2:first-of-type { margin-top: 1.2em; }
+  .detail-box h2 {
+    margin: 0 0 0.85rem;
+    font-size: 1.15rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-box ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    font-size: 0.92rem;
+    color: var(--text-soft);
+    line-height: 1.75;
+  }
+  .detail-box li { margin: 0.32rem 0; }
+  .detail-box__contact {
+    margin: 1rem 0 0;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--border);
+    font-size: 0.88rem;
+    color: var(--text-soft);
+  }
 
-  @media (max-width: 600px) {
-    .about-hero__br { display: none; }
-    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 820px) {
+    .about-stage,
+    .about-details { grid-template-columns: 1fr; }
   }
 </style>
