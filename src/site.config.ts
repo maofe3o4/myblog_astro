@@ -169,8 +169,6 @@ export const TOOLS = [
       { label: 'ICO51', href: 'https://www.ico51.cn', desc: '在线图片转透明 ICO 网站图标工具' },
       { label: '影视飓风素材库', href: 'https://www.ysjf.com/material/', desc: '高质量视频剪辑、音效与空镜素材' },
       { label: 'MidiShow', href: 'https://www.midishow.com', desc: 'MIDI 音乐乐谱在线试听与下载社区' },
-      { label: '歌曲狗', href: 'https://www.gequgou.com', desc: '在线音乐检索与曲目试听' },
-      { label: '下麦无损音乐', href: 'https://www.xmwsyy.com', desc: '高品质无损音乐曲库资源站' },
       { label: 'SCDN 图床', href: 'https://img.scdn.io', desc: '免费图片托管与博客外链图床' },
       { label: 'Webtor', href: 'https://webtor.io', desc: '无需客户端，浏览器直接在线播磁力/种子' },
       { label: '抖音创作者中心', href: 'https://creator.douyin.com', desc: '短视频发布、数据复盘与创作者后台' },
