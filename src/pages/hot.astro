@@ -1,6 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { GITHUB_WEEKLY, SKILLS_TOP, HOT_UPDATED_AT, SKILLS_UPDATED_AT } from '../data/hot';
+import {
+  GITHUB_WEEKLY,
+  SKILLS_TOP,
+  VIBE_TOTAL,
+  VIBE_WEEKLY,
+  HOT_UPDATED_AT,
+  SKILLS_UPDATED_AT,
+  VIBE_UPDATED_AT,
+} from '../data/hot';
 
 const LANG_COLORS: Record<string, string> = {
   Rust: 'var(--c4)',
@@ -22,13 +30,13 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
 
 <BaseLayout
   title="热点"
-  description="GitHub 周新增 Star 与 Agent Skills 周安装增量 Top10，追踪前沿技术，发现值得学习的方向"
+  description="GitHub 周新增 Star、Agent Skills 周安装增量与 Vibe Coding 热度双榜，追踪前沿技术与值得动手的方向"
 >
   <div class="page-head">
     <h1>✦ 前沿热点</h1>
-    <p class="muted">不是热点新闻，是值得动手的技术。按增长量排：GitHub 本周新增 Star 前十，以及 Agent Skills 本周新增安装前十。</p>
+    <p class="muted">不是热点新闻，是值得动手的技术。覆盖 GitHub 周榜、Agent Skills 热榜，以及 Vibe Coding 项目总热度与周增长双榜。</p>
     <p class="page-meta">
-      <span>数据源：GitHub Trending · skills-rank.com</span>
+      <span>数据源：GitHub Trending · GitHub API · skills-rank.com</span>
       <span>更新于 {HOT_UPDATED_AT}</span>
       <a href="https://github.com/trending?since=weekly" target="_blank" rel="noopener noreferrer">GitHub Trending ↗</a>
       <a href="https://www.skills.sh/" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>
@@ -38,10 +46,12 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   <div class="hot-tabs">
     <input type="radio" name="hot-period" id="hot-github" class="hot-radio" checked />
     <input type="radio" name="hot-period" id="hot-skills" class="hot-radio" />
+    <input type="radio" name="hot-period" id="hot-vibe" class="hot-radio" />
 
     <div class="hot-tabbar" aria-label="榜单类型">
       <label for="hot-github" class="hot-tab">GitHub 周榜</label>
       <label for="hot-skills" class="hot-tab">Skills 热榜</label>
+      <label for="hot-vibe" class="hot-tab">Vibe Coding 榜</label>
     </div>
 
     <section class="hot-panel hot-panel--github" aria-label="GitHub 周榜">
@@ -113,6 +123,95 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
         ))}
       </ol>
     </section>
+
+    <section class="hot-panel hot-panel--vibe" aria-label="Vibe Coding 热度榜">
+      <div class="vibe-sub">
+        <input type="radio" name="vibe-sort" id="vibe-total" class="hot-radio" checked />
+        <input type="radio" name="vibe-sort" id="vibe-weekly" class="hot-radio" />
+
+        <div class="vibe-subbar">
+          <div class="vibe-seg" aria-label="Vibe Coding 排行维度">
+            <label for="vibe-total" class="vibe-seg__btn">总热度排行</label>
+            <label for="vibe-weekly" class="vibe-seg__btn">周增长量</label>
+          </div>
+          <span class="vibe-subbar__date">更新于 {VIBE_UPDATED_AT}</span>
+        </div>
+
+        <div class="vibe-pane vibe-pane--total">
+          <div class="hot-panel__meta">
+            <span>按 GitHub 累计 Star 总热度降序 Top {VIBE_TOTAL.length}</span>
+            <span>涵盖核心 AI Coding Agent 与 Vibe Coding 生态</span>
+          </div>
+          <ol class="hot-list">
+            {VIBE_TOTAL.map((item) => (
+              <li class="hot-item">
+                <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
+                  <span class:list={['hot-item__rank', item.rank <= 3 && `is-top is-top-${item.rank}`]}>
+                    {String(item.rank).padStart(2, '0')}
+                  </span>
+                  <div class="hot-item__body">
+                    <div class="hot-item__head">
+                      <span class="hot-item__repo">{item.repo}</span>
+                      <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
+                        {item.language}
+                      </span>
+                      {item.tag && <span class="hot-item__tag">{item.tag}</span>}
+                    </div>
+                    {item.description && <p class="hot-item__desc">{item.description}</p>}
+                    {item.note && <p class="hot-item__note">✦ {item.note}</p>}
+                    <div class="hot-item__meta">
+                      <span class="hot-item__stars">★ {item.starsText} 总热度</span>
+                      <span>{item.growth !== null ? `本周 ${item.growthText}` : '首期基线 · 下周起记录周增量'}</span>
+                    </div>
+                  </div>
+                  <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7M17 7H8M17 7v9" />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="vibe-pane vibe-pane--weekly">
+          <div class="hot-panel__meta">
+            <span>按本周新增 Star 降序 Top {VIBE_WEEKLY.length}</span>
+            <span>对比上周快照计算真实周增量</span>
+          </div>
+          <ol class="hot-list">
+            {VIBE_WEEKLY.map((item) => (
+              <li class="hot-item">
+                <a href={item.url} target="_blank" rel="noopener noreferrer" class="hot-item__link">
+                  <span class:list={['hot-item__rank', item.rank <= 3 && `is-top is-top-${item.rank}`]}>
+                    {String(item.rank).padStart(2, '0')}
+                  </span>
+                  <div class="hot-item__body">
+                    <div class="hot-item__head">
+                      <span class="hot-item__repo">{item.repo}</span>
+                      <span class="hot-item__lang" style={`--lang:${langColor(item.language)}`}>
+                        {item.language}
+                      </span>
+                      {item.tag && <span class="hot-item__tag">{item.tag}</span>}
+                    </div>
+                    {item.description && <p class="hot-item__desc">{item.description}</p>}
+                    {item.note && <p class="hot-item__note">✦ {item.note}</p>}
+                    <div class="hot-item__meta">
+                      <span class="hot-item__stars">
+                        {item.growth !== null ? `↑ ${item.growthText} 本周新增 ★` : '首期基线 · 下周起显示周增量'}
+                      </span>
+                      <span>累计 {item.starsText}</span>
+                    </div>
+                  </div>
+                  <svg class="hot-item__go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7M17 7H8M17 7v9" />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
   </div>
 </BaseLayout>
 
@@ -152,20 +251,23 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   }
   .hot-tab:hover { color: var(--text); }
   #hot-github:checked ~ .hot-tabbar label[for='hot-github'],
-  #hot-skills:checked ~ .hot-tabbar label[for='hot-skills'] {
+  #hot-skills:checked ~ .hot-tabbar label[for='hot-skills'],
+  #hot-vibe:checked ~ .hot-tabbar label[for='hot-vibe'] {
     color: var(--brand);
     background: var(--bg-elevated);
     box-shadow: var(--shadow-sm);
   }
   #hot-github:focus-visible ~ .hot-tabbar label[for='hot-github'],
-  #hot-skills:focus-visible ~ .hot-tabbar label[for='hot-skills'] {
+  #hot-skills:focus-visible ~ .hot-tabbar label[for='hot-skills'],
+  #hot-vibe:focus-visible ~ .hot-tabbar label[for='hot-vibe'] {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
   .hot-panel { display: none; }
   #hot-github:checked ~ .hot-panel--github,
-  #hot-skills:checked ~ .hot-panel--skills {
+  #hot-skills:checked ~ .hot-panel--skills,
+  #hot-vibe:checked ~ .hot-panel--vibe {
     display: block;
     animation: hot-panel-in var(--transition) both;
   }
@@ -175,7 +277,60 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   }
   @media (prefers-reduced-motion: reduce) {
     #hot-github:checked ~ .hot-panel--github,
-    #hot-skills:checked ~ .hot-panel--skills { animation: none; }
+    #hot-skills:checked ~ .hot-panel--skills,
+    #hot-vibe:checked ~ .hot-panel--vibe { animation: none; }
+  }
+
+  /* ---------- Vibe Coding 二级子切换（总热度 / 周增长） ---------- */
+  .vibe-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0.85rem;
+  }
+  .vibe-seg {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.22rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .vibe-seg__btn {
+    padding: 0.28rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--transition), background var(--transition);
+  }
+  .vibe-seg__btn:hover { color: var(--text); }
+  #vibe-total:checked ~ .vibe-subbar label[for='vibe-total'],
+  #vibe-weekly:checked ~ .vibe-subbar label[for='vibe-weekly'] {
+    color: #fff;
+    background: var(--brand);
+    box-shadow: var(--shadow-sm);
+  }
+  .vibe-subbar__date { font-size: 0.78rem; color: var(--text-muted); }
+  .vibe-pane { display: none; }
+  #vibe-total:checked ~ .vibe-pane--total,
+  #vibe-weekly:checked ~ .vibe-pane--weekly {
+    display: block;
+    animation: hot-panel-in var(--transition) both;
+  }
+  .hot-item__tag {
+    flex: 0 0 auto;
+    padding: 0.08rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--brand);
+    background: var(--brand-soft);
+    border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
   }
 
   .hot-panel__meta {

@@ -22,17 +22,19 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: 抓取 GitHub 周榜与 Skills 周增长榜
+      - name: 抓取 GitHub 周榜、Skills 周增长榜与 Vibe Coding 双榜
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python local-tools/fetch_hot.py
 
       - name: 提交并推送（触发 Vercel 重建）
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/hot.ts src/data/hot_snapshot.json
+          git add src/data/hot.ts src/data/hot_snapshot.json src/data/hot_vibe_snapshot.json
           if git diff --cached --quiet; then
             echo "数据无变化，跳过提交"
           else
-            git commit -m "chore: 每周更新 GitHub 开源热榜"
+            git commit -m "chore: 每周更新开源热榜与 Vibe Coding 榜 / Weekly hot boards update"
             git push
           fi
