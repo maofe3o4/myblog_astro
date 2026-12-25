@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
 import Cover from '../../components/Cover.astro';
 import { groupEssaysByMonth, tagColorIndex } from '../../lib/posts';
 import { TYPE_LABEL } from '../../site.config';
@@ -9,10 +10,13 @@ const total = groups.reduce((s, g) => s + g.months.reduce((a, m) => a + m.posts.
 ---
 
 <BaseLayout title="随笔" description="按时间归档的随笔">
-  <div class="page-head">
-    <h1>随笔</h1>
-    <p class="muted">按时间归档 · 共 {total} 篇</p>
-  </div>
+  <PageHeader
+    title="随笔"
+    eyebrow="ESSAYS · 日常拾遗"
+    subtitle={`按时间归档的零散思考与生活记录 · 共 ${total} 篇`}
+    icon="essay"
+    accent={4}
+  />
 
   {groups.map((g) => (
     <section class="year">

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
 import {
   GITHUB_WEEKLY,
   SKILLS_TOP,
@@ -32,9 +33,13 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
   title="热点"
   description="GitHub 周新增 Star、Agent Skills 周安装增量与 Vibe Coding 热度双榜，追踪前沿技术与值得动手的方向"
 >
-  <div class="page-head">
-    <h1>✦ 前沿热点</h1>
-    <p class="muted">不是热点新闻，是值得动手的技术与灵感。覆盖 GitHub 周榜、Agent Skills 热榜，以及个人创作者用 AI Agent 做的 Vibe Coding 作品双榜。</p>
+  <PageHeader
+    title="前沿热点"
+    eyebrow="TRENDING · 前沿雷达"
+    subtitle="不是热点新闻，是值得动手的技术与灵感。覆盖 GitHub 周榜、Agent Skills 热榜，以及个人创作者用 AI Agent 做的 Vibe Coding 作品双榜。"
+    icon="hot"
+    accent={2}
+  >
     <p class="page-meta">
       <span>数据源：GitHub Trending · vibetrend.dev · skills-rank.com</span>
       <span>更新于 {HOT_UPDATED_AT}</span>
@@ -42,7 +47,7 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
       <a href="https://www.vibetrend.dev/trending" target="_blank" rel="noopener noreferrer">vibetrend.dev ↗</a>
       <a href="https://www.skills.sh/" target="_blank" rel="noopener noreferrer">skills.sh ↗</a>
     </p>
-  </div>
+  </PageHeader>
 
   <div class="hot-tabs">
     <input type="radio" name="hot-period" id="hot-github" class="hot-radio" checked />
@@ -219,15 +224,12 @@ const langColor = (lang: string) => LANG_COLORS[lang] ?? 'var(--c3)';
 </BaseLayout>
 
 <style>
-  .page-head { margin-bottom: 1.6rem; }
-  .page-head h1 { margin: 0 0 0.45rem; }
-  .page-head .muted { margin: 0 0 0.7rem; font-size: 0.95rem; }
   .page-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem 1.1rem;
-    margin: 0;
-    font-size: 0.82rem;
+    margin: 0.65rem 0 0;
+    font-size: 0.8rem;
     color: var(--text-muted);
   }
 

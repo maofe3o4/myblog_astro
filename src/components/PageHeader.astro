@@ -1,0 +1,146 @@
+---
+/**
+ * 统一的二级页面标题头（PageHeader）
+ * - 统一骨架：悬浮轻毛玻璃卡 + 杂志眉标（Eyebrow）+ 衬线大标题 + 副标题
+ * - 一页一印记：按页面语义匹配专属线性矢量图标与「六色星辉」点缀色，告别单调的星星前缀
+ */
+interface Props {
+  title: string;
+  eyebrow: string;
+  subtitle?: string;
+  icon: 'essay' | 'note' | 'hot' | 'bookmark' | 'tag' | 'archive';
+  /** 1..6 对应 global.css 中的 --c1..--c6 六色星辉 */
+  accent?: 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+const { title, eyebrow, subtitle, icon, accent = 1 } = Astro.props;
+---
+
+<header class="ph" style={`--ph-accent: var(--c${accent});`}>
+  <div class="ph__row">
+    <span class="ph__badge" aria-hidden="true">
+      {icon === 'essay' && (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+          <line x1="16" y1="8" x2="2" y2="22" />
+          <line x1="17.5" y1="15" x2="9" y2="15" />
+        </svg>
+      )}
+      {icon === 'note' && (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          <path d="M8 7h8M8 11h6" />
+        </svg>
+      )}
+      {icon === 'hot' && (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2-.8-3.8-2-5.2.2 1.8-.8 3-2 3.2 0-2.5-.5-4.8-2-6.5z" />
+          <path d="M8.5 14.5A5.5 5.5 0 1 0 17.5 19" />
+          <path d="M12 22a6 6 0 0 1-6-6c0-2.8 1.8-5.2 4-6.5" />
+        </svg>
+      )}
+      {icon === 'bookmark' && (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+      )}
+      {icon === 'tag' && (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+          <line x1="7" y1="7" x2="7.01" y2="7" />
+        </svg>
+      )}
+      {icon === 'archive' && (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2" />
+          <polyline points="2 12 12 17 22 12" />
+          <polyline points="2 17 12 22 22 17" />
+        </svg>
+      )}
+    </span>
+
+    <div class="ph__body">
+      <p class="ph__eyebrow">{eyebrow}</p>
+      <h1 class="ph__title">{title}</h1>
+      {subtitle && <p class="ph__sub">{subtitle}</p>}
+      <slot />
+    </div>
+  </div>
+</header>
+
+<style>
+  .ph {
+    position: relative;
+    overflow: hidden;
+    margin: 1.1rem 0 1.6rem;
+    padding: 1.25rem 1.45rem;
+    border-radius: var(--radius-lg);
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+  }
+  /* 右上角极淡主题色水彩微光 */
+  .ph::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      360px circle at 96% 8%,
+      color-mix(in srgb, var(--ph-accent) 14%, transparent),
+      transparent 65%
+    );
+    pointer-events: none;
+  }
+  .ph__row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.05rem;
+  }
+  .ph__badge {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    margin-top: 0.15rem;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    color: color-mix(in srgb, var(--ph-accent) 85%, var(--text));
+    background: color-mix(in srgb, var(--ph-accent) 14%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--ph-accent) 30%, transparent);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--ph-accent) 16%, transparent);
+  }
+  .ph__body { min-width: 0; flex: 1; }
+  .ph__eyebrow {
+    margin: 0 0 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--ph-accent) 82%, var(--text-muted));
+  }
+  .ph__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.55rem, 3.4vw, 2.05rem);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+  .ph__sub {
+    margin: 0.38rem 0 0;
+    font-size: 0.92rem;
+    color: var(--text-soft);
+    line-height: 1.6;
+  }
+  @media (max-width: 560px) {
+    .ph { padding: 1.05rem 1.1rem; }
+    .ph__badge { width: 40px; height: 40px; border-radius: 11px; }
+  }
+</style>

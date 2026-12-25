@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import type { Page } from '../lib/paginate';
+import PageHeader from './PageHeader.astro';
 import PostCard from './PostCard.astro';
 import Pagination from './Pagination.astro';
 
@@ -14,10 +15,13 @@ interface Props {
 const { page, title, description, base } = Astro.props;
 ---
 
-<div class="page-head">
-  <h1>{title}</h1>
-  {description && <p class="muted">{description}</p>}
-</div>
+<PageHeader
+  title={title}
+  eyebrow="ARCHIVE · 文章索引"
+  subtitle={description}
+  icon="archive"
+  accent={6}
+/>
 
 <div class="post-list">
   {page.data.map((post, i) => <PostCard entry={post} index={i} />)}

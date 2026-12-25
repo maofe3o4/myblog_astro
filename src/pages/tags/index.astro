@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
 import { getTagMap, slugifyTag } from '../../lib/posts';
 
 const tagMap = await getTagMap();
@@ -7,10 +8,13 @@ const tags = [...tagMap.entries()].sort((a, b) => b[1] - a[1]);
 ---
 
 <BaseLayout title="标签" description="按标签浏览文章">
-  <div class="page-head">
-    <h1>标签</h1>
-    <p class="muted">共 {tags.length} 个标签</p>
-  </div>
+  <PageHeader
+    title="标签归档"
+    eyebrow="TAGS · 主题索引"
+    subtitle={`按主题快速定位文章 · 共 ${tags.length} 个标签`}
+    icon="tag"
+    accent={3}
+  />
 
   <div class="tag-cloud">
     {tags.map(([tag, count], i) => (

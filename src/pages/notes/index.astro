@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
 import Cover from '../../components/Cover.astro';
 import { getNotes, getCategoryMap, getNoteTagMap, tagColorIndex } from '../../lib/posts';
 
@@ -15,10 +16,13 @@ const fmt = (d: Date) =>
 ---
 
 <BaseLayout title="笔记" description="按分类与标签归档的笔记">
-  <div class="page-head">
-    <h1>笔记</h1>
-    <p class="muted">共 {notes.length} 篇 · {catEntries.length} 个分类 · {tagEntries.length} 个标签</p>
-  </div>
+  <PageHeader
+    title="技术笔记"
+    eyebrow="NOTES · 知识归档"
+    subtitle={`按分类与标签沉淀的可复用笔记 · 共 ${notes.length} 篇 · ${catEntries.length} 个分类 · ${tagEntries.length} 个标签`}
+    icon="note"
+    accent={1}
+  />
 
   <section class="facet-box">
     <div class="facet-row">

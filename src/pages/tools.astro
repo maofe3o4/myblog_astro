@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
 import { TOOLS } from '../site.config';
 
 const totalCount = TOOLS.reduce((sum, g) => sum + g.links.length, 0);
@@ -19,10 +20,13 @@ function getBadgeChar(label: string): string {
 ---
 
 <BaseLayout title="书签" description="收录 AI、学术、开发、装机、考证与创作等常用网站导航">
-  <div class="page-head">
-    <h1><span class="page-head__star" aria-hidden="true">✦</span> 精选书签</h1>
-    <p class="muted">共收录 {totalCount} 个常用站点 · {TOOLS.length} 个分类，支持按分类切换与关键词秒搜。</p>
-  </div>
+  <PageHeader
+    title="精选书签"
+    eyebrow="BOOKMARKS · 常用导航"
+    subtitle={`共收录 ${totalCount} 个常用站点 · ${TOOLS.length} 个分类，支持按分类切换与关键词秒搜。`}
+    icon="bookmark"
+    accent={5}
+  />
 
   {/* 顶部毛玻璃控制栏：即时搜索 + 分类胶囊切换 */}
   <section class="bm-bar" aria-label="书签筛选与检索">
