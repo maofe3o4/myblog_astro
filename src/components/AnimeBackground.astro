@@ -39,14 +39,21 @@ try {
     top: 0;
     left: 0;
     right: 0;
-    height: clamp(340px, 62vh, 760px);
+    height: clamp(360px, 60vh, 720px);
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
     opacity: 1;
+    /* 用柔和的 alpha mask 让整块横幅（含画作、暗角与细雨）底部如水墨般无痕消融进页面底色 */
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 54%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 54%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
   }
-  /* 非首页只留顶部氛围带，让内容成为主角；首页保留全幅横幅 */
-  :global(body:not(.page-home)) .anime-bg { height: 200px; }
+  /* 非首页给予更舒展的氛围带高度，并用更早开始的柔和消融彻底消除生硬分界 */
+  :global(body:not(.page-home)) .anime-bg {
+    height: clamp(300px, 42vh, 420px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.45) 68%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.45) 68%, transparent 100%);
+  }
 
   .bg-img {
     position: absolute;
@@ -54,7 +61,8 @@ try {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: saturate(1.08) brightness(0.94) contrast(1.02);
+    object-position: center 28%;
+    filter: saturate(1.06) brightness(0.95) contrast(1.02);
   }
   /* 主题感知遮罩：兼顾背景画作通透感与顶部文字清晰度。
      浅色主题采用上轻下融的柔雾渐变（不再把整张图洗白），深色主题采用冷夜压暗。 */
@@ -88,15 +96,15 @@ try {
     background-size: 140px 140px;
   }
 
-  /* 横幅底沿渐隐到页面底色，消除与正文的硬分界线 */
+  /* 横幅底沿再叠一层柔和底色渐变，与 alpha mask 双重保障零硬边 */
   .anime-bg::after {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 132px;
-    background: linear-gradient(180deg, transparent, var(--bg));
+    height: 55%;
+    background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg) 45%, transparent) 55%, var(--bg) 100%);
   }
 
   .bg-rain {
