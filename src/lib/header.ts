@@ -518,10 +518,11 @@ export function initHeader(): void {
 
       const setCardPlaying = (card: HTMLElement, on: boolean) => {
         card.classList.toggle('is-playing', on);
-        const playIco = card.querySelector<HTMLElement>('.m-music__icon-play');
-        const pauseIco = card.querySelector<HTMLElement>('.m-music__icon-pause');
-        if (playIco) playIco.hidden = on;
-        if (pauseIco) pauseIco.hidden = !on;
+        const playIco = card.querySelector('.m-music__icon-play');
+        const pauseIco = card.querySelector('.m-music__icon-pause');
+        // SVGElement 无 HTMLElement.hidden 属性，必须通过 toggleAttribute 控制
+        playIco?.toggleAttribute('hidden', on);
+        pauseIco?.toggleAttribute('hidden', !on);
       };
 
       const stopActiveAudio = () => {
@@ -566,36 +567,45 @@ export function initHeader(): void {
         const seek = card.querySelector<HTMLInputElement>('.m-music__seek');
         const timeEl = card.querySelector<HTMLElement>('.m-music__time');
         const errEl = card.querySelector<HTMLElement>('.m-music__err');
+        const embedWrap = card.querySelector<HTMLElement>('.m-music__embed-wrap');
         const embedEl = card.querySelector<HTMLElement>('.m-music__embed');
+        const closeBiliBtn = card.querySelector<HTMLButtonElement>('.m-music__close-btn');
+        const biliHint = card.querySelector<HTMLElement>('[data-bili-hint]');
         if (!btn) return;
 
         if (mode === 'bili') {
           const bvid = card.dataset.bvid ?? '';
+          const closeBili = () => {
+            if (embedEl) embedEl.innerHTML = '';
+            if (embedWrap) embedWrap.hidden = true;
+            setCardPlaying(card, false);
+            if (biliHint) biliHint.textContent = '点击右侧按钮展开在线播放器（免 VIP 完整播放）';
+          };
+          const openBili = () => {
+            if (!embedEl || !embedWrap || !bvid) return;
+            stopActiveAudio();
+            window.dispatchEvent(new CustomEvent('sf-moment-audio-play'));
+            if (!embedEl.querySelector('iframe')) {
+              const iframe = document.createElement('iframe');
+              iframe.src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&high_quality=1&danmaku=0&autoplay=1`;
+              iframe.allow = 'autoplay; fullscreen';
+              iframe.setAttribute('allowfullscreen', 'true');
+              embedEl.appendChild(iframe);
+            }
+            embedWrap.hidden = false;
+            setCardPlaying(card, true);
+            if (biliHint) biliHint.textContent = '播放器已展开，点击右侧 ✕ 或下方「收起关闭」即可关闭';
+          };
           btn.addEventListener(
             'click',
             () => {
-              if (!embedEl || !bvid) return;
-              const willOpen = embedEl.hidden;
-              if (willOpen) {
-                stopActiveAudio();
-                window.dispatchEvent(new CustomEvent('sf-moment-audio-play'));
-                if (!embedEl.querySelector('iframe')) {
-                  const iframe = document.createElement('iframe');
-                  iframe.src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&high_quality=1&danmaku=0&autoplay=1`;
-                  iframe.allow = 'autoplay; fullscreen';
-                  iframe.setAttribute('allowfullscreen', 'true');
-                  embedEl.appendChild(iframe);
-                }
-                embedEl.hidden = false;
-                setCardPlaying(card, true);
-              } else {
-                embedEl.innerHTML = '';
-                embedEl.hidden = true;
-                setCardPlaying(card, false);
-              }
+              if (!embedWrap || !bvid) return;
+              if (embedWrap.hidden) openBili();
+              else closeBili();
             },
             { signal }
           );
+          closeBiliBtn?.addEventListener('click', closeBili, { signal });
           return;
         }
 
