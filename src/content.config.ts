@@ -22,6 +22,25 @@ const blog = defineCollection({
     featured: z.boolean().default(false),
     cover: z.string().optional(),
     draft: z.boolean().default(false),
+    /** 朋友圈式随笔扩展字段 */
+    mood: z.string().optional(),
+    location: z.string().optional(),
+    images: z.array(z.string()).default([]),
+    music: z
+      .object({
+        title: z.string(),
+        artist: z.string().default(''),
+        cover: z.string().optional(),
+        /** 音频直链（如 Cloudflare R2 / 七牛云 mp3/m4a，零 VIP 限制） */
+        src: z.string().optional(),
+        /** 网易云单曲 ID（自动经 Meting 解析播放） */
+        neteaseId: z.string().optional(),
+        /** B 站视频 BV 号（点击展开迷你播放器在线听） */
+        bvid: z.string().optional(),
+        /** 分享这首歌时的一句话感言 */
+        note: z.string().optional(),
+      })
+      .optional(),
   }),
 });
 

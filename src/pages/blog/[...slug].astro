@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { render } from 'astro:content';
 import { getPosts, getEssays, getNotes, slugifyTag } from '../../lib/posts';
 import Cover from '../../components/Cover.astro';
+import MomentMusic from '../../components/MomentMusic.astro';
 import { TYPE_LABEL } from '../../site.config';
 
 export async function getStaticPaths() {
@@ -15,7 +16,7 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
-const { title, description, pubDate, updatedDate, tags = [], type, category } = entry.data;
+const { title, description, pubDate, updatedDate, tags = [], type, category, mood, location, images = [], music } = entry.data;
 
 const dateStr = pubDate.toLocaleDateString('zh-CN', {
   year: 'numeric', month: 'long', day: 'numeric',
@@ -107,6 +108,8 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
         <div class="post__meta">
           <span class="post__type">{TYPE_LABEL[type]}</span>
           {category && <span class="post__cat">· {category}</span>}
+          {mood && <span class="post__mood">· {mood}</span>}
+          {location && <span>· {location}</span>}
           <time datetime={pubDate.toISOString()}>· {dateStr}</time>
           {updatedStr && <span class="post__updated">· 更新于 {updatedStr}</span>}
           <span>· {wordCount.toLocaleString('zh-CN')} 字</span>
@@ -123,8 +126,17 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
         )}
       </header>
 
+      {music && <MomentMusic music={music} />}
+
       <div class="prose">
         <Content />
+        {images.length > 0 && (
+          <div class="post-gallery">
+            {images.map((src, i) => (
+              <img src={src} alt={`${title} · 配图 ${i + 1}`} loading="lazy" decoding="async" />
+            ))}
+          </div>
+        )}
       </div>
 
       <footer class="post__footer">
@@ -253,6 +265,19 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
   }
   .post__type { font-weight: 700; color: var(--brand); }
   .post__cat { font-weight: 600; }
+  .post__mood { font-weight: 600; color: var(--c4); }
+  .post-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.4rem;
+  }
+  .post-gallery img {
+    margin: 0 !important;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
   .post__updated { margin-left: 0.2rem; }
   .post__title { margin: 0 0 0.6rem; }
   .post__desc { font-size: 1.05rem; margin: 0 0 1rem; }

@@ -1,9 +1,11 @@
 ---
 title: 欢迎来到六花博客
 description: 这是一个以「小鸟游六花」为灵感的 Astro 博客主题，记录代码、设计与日常。
-pubDate: 2026-10-18
+pubDate: 2026-10-18 20:00
 type: essay
 featured: true
+mood: ✦ 启程
+location: 雪上加霜小站
 tags: [随想, 公告]
 ---
 

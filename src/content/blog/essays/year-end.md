@@ -1,8 +1,10 @@
 ---
 title: 年末随笔：关于专注这件小事
 description: 一年将尽，聊聊如何在信息洪流里保住一点点专注。
-pubDate: 2025-12-01
+pubDate: 2025-12-01 23:10
 type: essay
+mood: ☕ 岁末沉思
+location: 书房
 tags: [随想]
 ---
 

@@ -1,8 +1,12 @@
 ---
 title: 冬夜读书记
 description: 一个停电的冬夜，重新拾起纸质书的温度。
-pubDate: 2026-01-15
+pubDate: 2026-01-15 22:30
 type: essay
+mood: 🕯️ 停电静夜
+location: 窗前书桌
+images:
+  - /images/essays/winter-candle-book.jpg
 tags: [读书, 随想]
 ---
 

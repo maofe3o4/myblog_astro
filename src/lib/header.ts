@@ -390,11 +390,316 @@ export function initHeader(): void {
       syncBm();
     }
 
+    // 3) 随笔朋友圈：筛选滑动药丸 + 九宫格多图灯箱 + 随笔内嵌音乐卡片（支持直链 / 网易云 / B站，并与全局播放器互斥）
+    const mTabsWrap = document.getElementById('moment-tabs');
+    const mGlider = document.getElementById('moment-glider');
+    const mTabs = [...document.querySelectorAll<HTMLButtonElement>('.moment-tab')];
+    const mCards = [...document.querySelectorAll<HTMLElement>('.moment')];
+    const mEmpty = document.getElementById('moment-empty');
+
+    let syncMomentTabs = () => {};
+    if (mTabsWrap && mTabs.length) {
+      let mReady = false;
+      syncMomentTabs = (target?: HTMLElement | null) => {
+        if (!mGlider) return;
+        const el = target ?? mTabsWrap.querySelector<HTMLElement>('.moment-tab.is-active');
+        if (!el || !el.offsetWidth) return;
+        mGlider.style.width = `${el.offsetWidth}px`;
+        mGlider.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`;
+        mGlider.style.opacity = '1';
+        if (!mReady) {
+          mReady = true;
+          requestAnimationFrame(() => mTabsWrap.classList.add('is-ready'));
+        }
+      };
+
+      for (const tab of mTabs) {
+        tab.addEventListener(
+          'click',
+          () => {
+            const f = tab.dataset.mfilter ?? 'all';
+            for (const t of mTabs) {
+              const on = t === tab;
+              t.classList.toggle('is-active', on);
+              t.setAttribute('aria-selected', String(on));
+            }
+            syncMomentTabs(tab);
+            let shown = 0;
+            for (const card of mCards) {
+              const ok =
+                f === 'all' ||
+                (f === 'photo' && card.dataset.hasPhoto === '1') ||
+                (f === 'music' && card.dataset.hasMusic === '1');
+              card.hidden = !ok;
+              if (ok) shown++;
+            }
+            if (mEmpty) mEmpty.hidden = shown > 0;
+          },
+          { signal }
+        );
+      }
+      window.addEventListener('resize', () => syncMomentTabs(), { signal });
+      syncMomentTabs();
+    }
+
+    // 随笔九宫格多图灯箱
+    const mlb = document.getElementById('moment-lightbox');
+    const mlbImg = document.getElementById('m-lb-img') as HTMLImageElement | null;
+    const mlbCap = document.getElementById('m-lb-cap');
+    const mlbPrev = document.getElementById('m-lb-prev');
+    const mlbNext = document.getElementById('m-lb-next');
+    const mlbClose = document.getElementById('m-lb-close');
+    if (mlb && mlbImg) {
+      let groupItems: { src: string; alt: string }[] = [];
+      let curIdx = 0;
+
+      const showAt = (idx: number) => {
+        if (!groupItems.length) return;
+        curIdx = ((idx % groupItems.length) + groupItems.length) % groupItems.length;
+        const item = groupItems[curIdx];
+        mlbImg.src = item.src;
+        mlbImg.alt = item.alt;
+        if (mlbCap) {
+          mlbCap.textContent =
+            groupItems.length > 1 ? `${item.alt} (${curIdx + 1}/${groupItems.length})` : item.alt;
+        }
+        if (mlbPrev) mlbPrev.hidden = groupItems.length <= 1;
+        if (mlbNext) mlbNext.hidden = groupItems.length <= 1;
+      };
+      const closeMlb = () => {
+        mlb.hidden = true;
+      };
+
+      document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gal) => {
+        const btns = [...gal.querySelectorAll<HTMLElement>('[data-lightbox-src]')];
+        const list = btns.map((b) => ({
+          src: b.dataset.lightboxSrc ?? '',
+          alt: b.dataset.lightboxAlt ?? '',
+        }));
+        btns.forEach((btn, i) => {
+          btn.addEventListener(
+            'click',
+            () => {
+              groupItems = list;
+              showAt(i);
+              mlb.hidden = false;
+            },
+            { signal }
+          );
+        });
+      });
+
+      mlbPrev?.addEventListener('click', (e) => { e.stopPropagation(); showAt(curIdx - 1); }, { signal });
+      mlbNext?.addEventListener('click', (e) => { e.stopPropagation(); showAt(curIdx + 1); }, { signal });
+      mlbClose?.addEventListener('click', closeMlb, { signal });
+      mlb.addEventListener('click', (e) => { if (e.target === mlb) closeMlb(); }, { signal });
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (mlb.hidden) return;
+          if (e.key === 'Escape') closeMlb();
+          else if (e.key === 'ArrowLeft' && groupItems.length > 1) showAt(curIdx - 1);
+          else if (e.key === 'ArrowRight' && groupItems.length > 1) showAt(curIdx + 1);
+        },
+        { signal }
+      );
+    }
+
+    // 随笔内嵌音乐卡片（全站随笔页与详情页共用）
+    const musicCards = [...document.querySelectorAll<HTMLElement>('[data-moment-music]')];
+    if (musicCards.length) {
+      let activeAudio: HTMLAudioElement | null = null;
+      let activeCard: HTMLElement | null = null;
+
+      const fmtSec = (t: number) => {
+        if (!Number.isFinite(t) || t < 0) return '0:00';
+        return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+      };
+
+      const setCardPlaying = (card: HTMLElement, on: boolean) => {
+        card.classList.toggle('is-playing', on);
+        const playIco = card.querySelector<HTMLElement>('.m-music__icon-play');
+        const pauseIco = card.querySelector<HTMLElement>('.m-music__icon-pause');
+        if (playIco) playIco.hidden = on;
+        if (pauseIco) pauseIco.hidden = !on;
+      };
+
+      const stopActiveAudio = () => {
+        if (activeAudio && !activeAudio.paused) activeAudio.pause();
+        if (activeCard) setCardPlaying(activeCard, false);
+      };
+
+      // 全局右下角播放器开始播放时，暂停随笔卡片音乐
+      window.addEventListener('sf-global-audio-play', stopActiveAudio, { signal });
+      // 切页时自动清理正在播的随笔卡片音频
+      signal.addEventListener('abort', () => {
+        if (activeAudio) {
+          activeAudio.pause();
+          activeAudio.src = '';
+          activeAudio = null;
+        }
+      });
+
+      const resolveNetease = async (id: string, apis: string[]): Promise<string | null> => {
+        for (const base of apis) {
+          try {
+            const ctrl = new AbortController();
+            const timer = window.setTimeout(() => ctrl.abort(), 7000);
+            const res = await fetch(`${base}/?server=netease&type=song&id=${encodeURIComponent(id)}`, {
+              signal: ctrl.signal,
+            });
+            window.clearTimeout(timer);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const item = Array.isArray(data) ? data[0] : data;
+            if (item?.url) return item.url as string;
+          } catch {
+            /* 回退下一个 Meting 接口 */
+          }
+        }
+        return null;
+      };
+
+      musicCards.forEach((card) => {
+        const mode = card.dataset.mode ?? 'info';
+        const btn = card.querySelector<HTMLButtonElement>('.m-music__play');
+        const seek = card.querySelector<HTMLInputElement>('.m-music__seek');
+        const timeEl = card.querySelector<HTMLElement>('.m-music__time');
+        const errEl = card.querySelector<HTMLElement>('.m-music__err');
+        const embedEl = card.querySelector<HTMLElement>('.m-music__embed');
+        if (!btn) return;
+
+        if (mode === 'bili') {
+          const bvid = card.dataset.bvid ?? '';
+          btn.addEventListener(
+            'click',
+            () => {
+              if (!embedEl || !bvid) return;
+              const willOpen = embedEl.hidden;
+              if (willOpen) {
+                stopActiveAudio();
+                window.dispatchEvent(new CustomEvent('sf-moment-audio-play'));
+                if (!embedEl.querySelector('iframe')) {
+                  const iframe = document.createElement('iframe');
+                  iframe.src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&high_quality=1&danmaku=0&autoplay=1`;
+                  iframe.allow = 'autoplay; fullscreen';
+                  iframe.setAttribute('allowfullscreen', 'true');
+                  embedEl.appendChild(iframe);
+                }
+                embedEl.hidden = false;
+                setCardPlaying(card, true);
+              } else {
+                embedEl.innerHTML = '';
+                embedEl.hidden = true;
+                setCardPlaying(card, false);
+              }
+            },
+            { signal }
+          );
+          return;
+        }
+
+        let cardAudio: HTMLAudioElement | null = null;
+        let resolvedUrl = card.dataset.src ?? '';
+
+        const bindAudio = (url: string) => {
+          const audio = new Audio(url);
+          audio.preload = 'metadata';
+          audio.addEventListener('timeupdate', () => {
+            if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+            const ratio = audio.currentTime / audio.duration;
+            if (seek && document.activeElement !== seek) {
+              seek.value = String(Math.round(ratio * 1000));
+              seek.style.setProperty('--fill', `${ratio * 100}%`);
+            }
+            if (timeEl) timeEl.textContent = `${fmtSec(audio.currentTime)} / ${fmtSec(audio.duration)}`;
+          });
+          audio.addEventListener('ended', () => setCardPlaying(card, false));
+          audio.addEventListener('pause', () => setCardPlaying(card, false));
+          audio.addEventListener('play', () => {
+            setCardPlaying(card, true);
+            window.dispatchEvent(new CustomEvent('sf-moment-audio-play'));
+          });
+          audio.addEventListener('error', () => {
+            setCardPlaying(card, false);
+            if (errEl) {
+              errEl.textContent = '音频暂时无法播放（可能是 VIP 限制或外链失效）';
+              errEl.hidden = false;
+            }
+          });
+          return audio;
+        };
+
+        seek?.addEventListener(
+          'input',
+          () => {
+            seek.style.setProperty('--fill', `${(Number(seek.value) / 1000) * 100}%`);
+          },
+          { signal }
+        );
+        seek?.addEventListener(
+          'change',
+          () => {
+            if (cardAudio && Number.isFinite(cardAudio.duration)) {
+              cardAudio.currentTime = (Number(seek.value) / 1000) * cardAudio.duration;
+            }
+          },
+          { signal }
+        );
+
+        btn.addEventListener(
+          'click',
+          async () => {
+            if (errEl) errEl.hidden = true;
+            if (cardAudio && !cardAudio.paused) {
+              cardAudio.pause();
+              return;
+            }
+            if (activeAudio && activeAudio !== cardAudio) stopActiveAudio();
+
+            if (!cardAudio) {
+              if (!resolvedUrl && mode === 'netease') {
+                const nid = card.dataset.netease ?? '';
+                const apis: string[] = JSON.parse(card.dataset.apis ?? '[]');
+                if (errEl) {
+                  errEl.textContent = '正在解析歌曲直链…';
+                  errEl.hidden = false;
+                }
+                const found = await resolveNetease(nid, apis);
+                if (!found) {
+                  if (errEl) {
+                    errEl.textContent = '解析失败（可能为 VIP 歌曲或公共接口限流，建议改用直链或 B 站 BV 号）';
+                    errEl.hidden = false;
+                  }
+                  return;
+                }
+                resolvedUrl = found;
+                if (errEl) errEl.hidden = true;
+              }
+              if (!resolvedUrl) return;
+              cardAudio = bindAudio(resolvedUrl);
+            }
+
+            activeAudio = cardAudio;
+            activeCard = card;
+            cardAudio.play().catch(() => {
+              if (errEl) {
+                errEl.textContent = '浏览器拦截了播放或音频源不可用';
+                errEl.hidden = false;
+              }
+            });
+          },
+          { signal }
+        );
+      });
+    }
+
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
         syncHotMain();
         syncHotVibe();
         syncBm();
+        syncMomentTabs();
       });
     }
   };

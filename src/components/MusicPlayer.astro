@@ -841,8 +841,16 @@ import { MUSIC } from '../site.config';
         audio.currentTime = (Number(seek!.value) / 1000) * audio.duration;
       }
     });
-    audio.addEventListener('play', renderPlaying);
+    audio.addEventListener('play', () => {
+      renderPlaying();
+      // 通知随笔内嵌音乐卡片暂停，避免重音
+      window.dispatchEvent(new CustomEvent('sf-global-audio-play'));
+    });
     audio.addEventListener('pause', renderPlaying);
+    // 随笔内嵌音乐播放时，自动暂停全局播放器
+    window.addEventListener('sf-moment-audio-play', () => {
+      if (!audio.paused) audio.pause();
+    });
     audio.addEventListener('timeupdate', () => {
       if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
       const ratio = audio.currentTime / audio.duration;
