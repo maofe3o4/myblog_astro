@@ -43,11 +43,6 @@ const qiniuConfig = {
                 <path d="m16 9 5 6M21 9l-5 6" />
               </svg>
             </button>
-            <button class="music__min" id="music-share" type="button" aria-label="复制歌单链接" title="复制歌单链接">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v12" /><path d="m8 7 4-4 4 4" /><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
-              </svg>
-            </button>
             <button class="music__close" id="music-min" type="button" aria-label="收起播放器" title="收起（缩小为圆形专辑）">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                 <path d="M6 6l12 12M18 6 6 18" />
@@ -1089,26 +1084,6 @@ const qiniuConfig = {
       volBtn.title = audio.muted ? '取消静音' : '静音';
       volBtn.querySelector('.icon-vol-on')?.setAttribute('style', audio.muted ? 'display:none' : '');
       volBtn.querySelector('.icon-vol-off')?.setAttribute('style', audio.muted ? '' : 'display:none');
-    });
-    // 分享：复制当前歌曲或歌单链接
-    document.getElementById('music-share')?.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const curTrack = tracks[current];
-      const url =
-        source === 'qiniu' && curTrack?.url
-          ? new URL(curTrack.url, location.origin).href
-          : `https://music.163.com/#/playlist?id=${pid}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        if (statusText) {
-          const prev = statusText.textContent;
-          statusText.textContent = '链接已复制';
-          setTimeout(() => renderStatus(), 1500);
-          void prev;
-        }
-      } catch {
-        /* 剪贴板不可用时忽略 */
-      }
     });
     document.addEventListener('click', (e) => {
       if (!panel.hidden && !root.contains(e.target as Node)) shut();
