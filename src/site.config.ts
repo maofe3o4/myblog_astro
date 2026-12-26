@@ -55,8 +55,8 @@ export const MUSIC = {
     domain: 'http://tqniewuhz.hn-bkt.clouddn.com',
     /** Vercel HTTPS 代理前缀（对应 vercel.json rewrites，避免 HTTPS 站点播放 HTTP 音频被浏览器拦截） */
     proxyPrefix: '/qiniu-music',
-    /** 歌曲未配封面时的默认封面 */
-    defaultCover: '/六花.gif',
+    /** 歌曲未配封面时的默认封面（留空时显示简洁音乐符号图标） */
+    defaultCover: '',
   },
   /** 以下为网易云 / 随笔单曲 Meting 兼容接口配置（保留供随笔 neteaseId 与切回网易云时使用） */
   id: '18492923389',
