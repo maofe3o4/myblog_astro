@@ -214,8 +214,13 @@ const qiniuConfig = {
     place-items: center;
     color: var(--text-soft);
     transition: color var(--transition);
+    animation: music-spin 9s linear infinite;
+    animation-play-state: paused;
   }
-  .music.is-playing .music__icon { color: var(--brand); }
+  .music.is-playing .music__icon {
+    color: var(--brand);
+    animation-play-state: running;
+  }
   /* 圆形专辑封面（内缩 3px 给外环留呼吸感） */
   .music__fab-cover {
     position: absolute;
@@ -224,11 +229,15 @@ const qiniuConfig = {
     height: calc(100% - 6px);
     border-radius: 50%;
     object-fit: cover;
+    animation: music-spin 11s linear infinite;
+    animation-play-state: paused;
   }
-  .music.is-playing .music__fab-cover { animation: music-spin 11s linear infinite; }
+  .music.is-playing .music__fab-cover { animation-play-state: running; }
   @keyframes music-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
-    .music.is-playing .music__fab-cover { animation: none; }
+    .music__fab-cover,
+    .music__icon,
+    .music__cover-note svg { animation: none; }
   }
   /* 正在播放时按钮上的品牌色小圆点 */
   .music__dot {
@@ -397,6 +406,11 @@ const qiniuConfig = {
     height: 100%;
     color: var(--brand);
   }
+  .music__cover-note svg {
+    animation: music-spin 10s linear infinite;
+    animation-play-state: paused;
+  }
+  .music.is-playing .music__cover-note svg { animation-play-state: running; }
   .music__info { min-width: 0; flex: 1; }
   .music__name {
     margin: 0;
