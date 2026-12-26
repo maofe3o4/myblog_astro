@@ -390,11 +390,12 @@ export function initHeader(): void {
       syncBm();
     }
 
-    // 3) 随笔朋友圈：筛选滑动药丸 + 九宫格多图灯箱 + 随笔内嵌音乐卡片（支持直链 / 网易云 / B站，并与全局播放器互斥）
+    // 3) 随笔时间线：年月滑动刻度药丸 + 九宫格多图灯箱 + 随笔内嵌音乐卡片（支持直链 / 网易云 / B站，并与全局播放器互斥）
     const mTabsWrap = document.getElementById('moment-tabs');
     const mGlider = document.getElementById('moment-glider');
     const mTabs = [...document.querySelectorAll<HTMLButtonElement>('.moment-tab')];
     const mCards = [...document.querySelectorAll<HTMLElement>('.moment')];
+    const mYearGroups = [...document.querySelectorAll<HTMLElement>('.tl-year-group')];
     const mEmpty = document.getElementById('moment-empty');
 
     let syncMomentTabs = () => {};
@@ -405,7 +406,8 @@ export function initHeader(): void {
         const el = target ?? mTabsWrap.querySelector<HTMLElement>('.moment-tab.is-active');
         if (!el || !el.offsetWidth) return;
         mGlider.style.width = `${el.offsetWidth}px`;
-        mGlider.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`;
+        mGlider.style.height = `${el.offsetHeight}px`;
+        mGlider.style.transform = `translate3d(${el.offsetLeft}px, ${el.offsetTop}px, 0)`;
         mGlider.style.opacity = '1';
         if (!mReady) {
           mReady = true;
@@ -417,7 +419,7 @@ export function initHeader(): void {
         tab.addEventListener(
           'click',
           () => {
-            const f = tab.dataset.mfilter ?? 'all';
+            const f = tab.dataset.tfilter ?? 'all';
             for (const t of mTabs) {
               const on = t === tab;
               t.classList.toggle('is-active', on);
@@ -428,10 +430,14 @@ export function initHeader(): void {
             for (const card of mCards) {
               const ok =
                 f === 'all' ||
-                (f === 'photo' && card.dataset.hasPhoto === '1') ||
-                (f === 'music' && card.dataset.hasMusic === '1');
+                (f.startsWith('y:') && card.dataset.year === f.slice(2)) ||
+                (f.startsWith('m:') && card.dataset.month === f.slice(2));
               card.hidden = !ok;
               if (ok) shown++;
+            }
+            for (const grp of mYearGroups) {
+              const hasVisible = [...grp.querySelectorAll<HTMLElement>('.moment')].some((c) => !c.hidden);
+              grp.hidden = !hasVisible;
             }
             if (mEmpty) mEmpty.hidden = shown > 0;
           },
