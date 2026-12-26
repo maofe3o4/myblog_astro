@@ -8,6 +8,7 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "essay": "python local-tools/essay_studio.py",
     "astro": "astro"
   },
   "dependencies": {
