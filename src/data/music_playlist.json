@@ -4,6 +4,17 @@
   "regionName": "华南-广东",
   "domain": "http://tqniewuhz.hn-bkt.clouddn.com",
   "proxyPrefix": "/qiniu-music",
-  "updatedAt": "",
-  "tracks": []
+  "updatedAt": "2026-12-26 20:28",
+  "tracks": [
+    {
+      "name": "圣诞结",
+      "artist": "陈奕迅",
+      "key": "圣诞结_陈奕迅.mp3"
+    },
+    {
+      "name": "烟圈",
+      "artist": "功夫胖",
+      "key": "烟圈_功夫胖.mp3"
+    }
+  ]
 }

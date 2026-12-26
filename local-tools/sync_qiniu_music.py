@@ -103,11 +103,15 @@ def list_qiniu_bucket(bucket: str, ak: str, sk: str, region: str = "z2") -> list
 
 
 def parse_track_meta(key: str) -> tuple[str, str]:
-    """Parse 'Artist - Title.mp3' or 'Title.mp3' -> (title, artist)."""
+    """Parse 'Title_Artist.mp3', 'Artist - Title.mp3', or 'Title.mp3' -> (title, artist)."""
     stem = pathlib.PurePosixPath(key).stem.strip()
     if " - " in stem:
         left, right = stem.split(" - ", 1)
         return right.strip(), left.strip()
+    if "_" in stem and not stem.startswith("_"):
+        left, right = stem.rsplit("_", 1)
+        if left.strip() and right.strip():
+            return left.strip(), right.strip()
     if "-" in stem and not stem.startswith("-"):
         left, right = stem.split("-", 1)
         if left.strip() and right.strip():
