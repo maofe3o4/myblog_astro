@@ -175,11 +175,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* 内容层位于 fixed 星空画布（z-index:0）之上 */
+/* 内容层位于顶部横幅之上；不设 z-index 以免创建独立层叠上下文挡住内部 fixed 灯箱与抽屉 */
 main,
 .site-footer {
   position: relative;
-  z-index: 1;
 }
 
 img,
