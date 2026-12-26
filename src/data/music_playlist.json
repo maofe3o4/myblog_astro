@@ -4,17 +4,87 @@
   "regionName": "华南-广东",
   "domain": "http://tqniewuhz.hn-bkt.clouddn.com",
   "proxyPrefix": "/qiniu-music",
-  "updatedAt": "2026-12-26 20:28",
+  "updatedAt": "2026-12-26 21:38",
   "tracks": [
+    {
+      "name": "Deadman",
+      "artist": "蔡徐坤",
+      "key": "Deadman_蔡徐坤.mp3"
+    },
+    {
+      "name": "出现又离开",
+      "artist": "梁博",
+      "key": "出现又离开_梁博.mp3"
+    },
     {
       "name": "圣诞结",
       "artist": "陈奕迅",
       "key": "圣诞结_陈奕迅.mp3"
     },
     {
+      "name": "小情歌",
+      "artist": "苏打绿",
+      "key": "小情歌_苏打绿.mp3"
+    },
+    {
+      "name": "山丘",
+      "artist": "李宗盛",
+      "key": "山丘_李宗盛.mp3"
+    },
+    {
+      "name": "我好想你",
+      "artist": "苏打绿",
+      "key": "我好想你_苏打绿.mp3"
+    },
+    {
+      "name": "日落大道",
+      "artist": "梁博",
+      "key": "日落大道_梁博.mp3"
+    },
+    {
+      "name": "晚婚",
+      "artist": "李宗盛",
+      "key": "晚婚_李宗盛.mp3"
+    },
+    {
+      "name": "曾经是情侣",
+      "artist": "梁博",
+      "key": "曾经是情侣_梁博.mp3"
+    },
+    {
       "name": "烟圈",
       "artist": "功夫胖",
       "key": "烟圈_功夫胖.mp3"
+    },
+    {
+      "name": "男孩",
+      "artist": "梁博",
+      "key": "男孩_梁博.mp3"
+    },
+    {
+      "name": "给我一点温度",
+      "artist": "梁博",
+      "key": "给我一点温度_梁博.mp3"
+    },
+    {
+      "name": "蜂鸟",
+      "artist": "吴青峰",
+      "key": "蜂鸟_吴青峰.mp3"
+    },
+    {
+      "name": "趁早",
+      "artist": "张惠妹",
+      "key": "趁早_张惠妹.mp3"
+    },
+    {
+      "name": "连名带姓",
+      "artist": "张惠妹",
+      "key": "连名带姓_张惠妹.mp3"
+    },
+    {
+      "name": "黑夜中",
+      "artist": "梁博",
+      "key": "黑夜中_梁博.mp3"
     }
   ]
 }
