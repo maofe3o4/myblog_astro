@@ -1,5 +1,13 @@
 ---
 import { MUSIC } from '../site.config';
+import qiniuPlaylist from '../data/music_playlist.json';
+
+const qiniuConfig = {
+  domain: qiniuPlaylist.domain || MUSIC.qiniu.domain,
+  proxyPrefix: qiniuPlaylist.proxyPrefix || MUSIC.qiniu.proxyPrefix,
+  defaultCover: MUSIC.qiniu.defaultCover,
+  tracks: qiniuPlaylist.tracks ?? [],
+};
 ---
 
 {
@@ -7,6 +15,8 @@ import { MUSIC } from '../site.config';
     <div
       class="music"
       id="music"
+      data-source={MUSIC.source}
+      data-qiniu={JSON.stringify(qiniuConfig)}
       data-apis={JSON.stringify([MUSIC.api, ...MUSIC.fallbacks])}
       data-id={MUSIC.id}
       data-type={MUSIC.type}
@@ -576,9 +586,42 @@ import { MUSIC } from '../site.config';
   const dot = document.getElementById('music-dot');
 
   if (root && toggle && panel && dot) {
+    const source = (root as HTMLElement).dataset.source ?? 'netease';
+    const qiniuData: {
+      domain: string;
+      proxyPrefix: string;
+      defaultCover: string;
+      tracks: Array<{ name?: string; artist?: string; key?: string; url?: string; pic?: string; picKey?: string }>;
+    } = JSON.parse((root as HTMLElement).dataset.qiniu ?? '{}');
     const apiList: string[] = JSON.parse((root as HTMLElement).dataset.apis ?? '[]');
     const pid = (root as HTMLElement).dataset.id ?? '';
     const ptype = (root as HTMLElement).dataset.type ?? '0';
+
+    const encodeKey = (k: string) =>
+      k
+        .replace(/^\/+/, '')
+        .split('/')
+        .map((seg) => encodeURIComponent(seg))
+        .join('/');
+
+    const resolveQiniuUrl = (keyOrUrl: string): string => {
+      if (!keyOrUrl) return '';
+      if (/^https:\/\//i.test(keyOrUrl) || keyOrUrl.startsWith('/')) return keyOrUrl;
+      const domain = (qiniuData.domain ?? '').replace(/\/+$/, '');
+      const proxyPrefix = (qiniuData.proxyPrefix ?? '').replace(/\/+$/, '');
+      const isHttpsPage = location.protocol === 'https:';
+      if (/^http:\/\//i.test(keyOrUrl)) {
+        if (isHttpsPage && domain && proxyPrefix && keyOrUrl.startsWith(domain + '/')) {
+          return `${proxyPrefix}/${encodeKey(keyOrUrl.slice(domain.length + 1))}`;
+        }
+        return keyOrUrl;
+      }
+      const enc = encodeKey(keyOrUrl);
+      if (isHttpsPage && domain.startsWith('http://') && proxyPrefix) {
+        return `${proxyPrefix}/${enc}`;
+      }
+      return domain ? `${domain}/${enc}` : `/${enc}`;
+    };
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const cover = $('music-cover') as HTMLImageElement;
@@ -769,6 +812,57 @@ import { MUSIC } from '../site.config';
     }
 
     async function fetchPlaylist(autoplay = false, silent = false) {
+      // 0) 七牛云自托管空间模式（src/data/music_playlist.json，零 VIP 限制）
+      if (source === 'qiniu') {
+        const rawTracks = Array.isArray(qiniuData.tracks) ? qiniuData.tracks : [];
+        const fallbackPic = qiniuData.defaultCover || '/六花.gif';
+        const list: Track[] = rawTracks
+          .map((item) => {
+            const rawKey = item.key ?? '';
+            const url = resolveQiniuUrl(item.url || rawKey);
+            const pic = item.pic
+              ? resolveQiniuUrl(item.pic)
+              : item.picKey
+              ? resolveQiniuUrl(item.picKey)
+              : fallbackPic;
+            const cleanName =
+              item.name ||
+              rawKey
+                .split('/')
+                .pop()
+                ?.replace(/\.[^.]+$/, '') ||
+              '未命名曲目';
+            return {
+              name: cleanName,
+              artist: item.artist || 'music-self',
+              url,
+              pic,
+            };
+          })
+          .filter((t) => !!t.url);
+
+        if (!list.length) {
+          loaded = false;
+          nameEl!.textContent = '七牛云歌单待同步';
+          artistEl!.textContent = '空间：music-self（华南-广东）';
+          cover!.src = fallbackPic;
+          fabCover!.src = fallbackPic;
+          fabCover!.hidden = false;
+          fabIcon!.style.display = 'none';
+          countEl!.textContent = '0/0';
+          statusEl!.textContent = '尚未填入曲目：运行 npm run sync-music 同步空间歌曲，或直接在 src/data/music_playlist.json 填入文件名';
+          statusEl!.hidden = false;
+          return;
+        }
+
+        tracks = list;
+        loaded = true;
+        statusEl!.hidden = true;
+        renderList();
+        load(0, autoplay);
+        return;
+      }
+
       // 1) 命中本地缓存则直接复用（不消耗接口额度）
       const cached = readCache();
       if (cached) {
@@ -912,10 +1006,14 @@ import { MUSIC } from '../site.config';
       volBtn.querySelector('.icon-vol-on')?.setAttribute('style', audio.muted ? 'display:none' : '');
       volBtn.querySelector('.icon-vol-off')?.setAttribute('style', audio.muted ? '' : 'display:none');
     });
-    // 分享：复制歌单链接
+    // 分享：复制当前歌曲或歌单链接
     document.getElementById('music-share')?.addEventListener('click', async (e) => {
       e.stopPropagation();
-      const url = `https://music.163.com/#/playlist?id=${pid}`;
+      const curTrack = tracks[current];
+      const url =
+        source === 'qiniu' && curTrack?.url
+          ? new URL(curTrack.url, location.origin).href
+          : `https://music.163.com/#/playlist?id=${pid}`;
       try {
         await navigator.clipboard.writeText(url);
         if (statusText) {

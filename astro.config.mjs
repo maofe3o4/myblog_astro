@@ -15,6 +15,15 @@ export default defineConfig({
     build: {
       emitAssets: true,
     },
+    server: {
+      proxy: {
+        '/qiniu-music': {
+          target: 'http://tqniewuhz.hn-bkt.clouddn.com',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/qiniu-music/, ''),
+        },
+      },
+    },
   },
   markdown: {
     // 数学公式：remark-math 识别 $…$ / $$…$$，rehype-katex 渲染为 KaTeX

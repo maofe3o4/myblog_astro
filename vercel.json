@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/qiniu-music/:path*",
+      "destination": "http://tqniewuhz.hn-bkt.clouddn.com/:path*"
+    }
+  ]
+}

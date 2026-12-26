@@ -1,0 +1,9 @@
+{
+  "bucket": "music-self",
+  "region": "z2",
+  "regionName": "华南-广东",
+  "domain": "http://tqniewuhz.hn-bkt.clouddn.com",
+  "proxyPrefix": "/qiniu-music",
+  "updatedAt": "",
+  "tracks": []
+}

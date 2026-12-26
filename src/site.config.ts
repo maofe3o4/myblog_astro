@@ -38,22 +38,30 @@ export const TYPE_LABEL: Record<'essay' | 'note', string> = {
 };
 
 /**
- * 全局音乐播放器（自建 UI + Meting 兼容 API）。
- * 把 id 换成你自己的歌单 ID 即可：
- *   - 打开网页版网易云，进入你的歌单 → 地址栏 .../playlist?id=XXXX 中的 XXXX 即歌单 ID
- *   - type: 0=歌单  1=单曲  2=专辑（对应地址里的 /playlist/ /song/ /album/）
- *   - api: Meting 兼容接口，负责解析歌曲直链 / 封面（type 参数由组件自动映射为 playlist/song/album）
+ * 全局音乐播放器配置：
+ *   - source: 'qiniu'  使用七牛云空间（src/data/music_playlist.json），零 VIP 限制；
+ *                      线上 HTTPS 自动走 Vercel /qiniu-music 代理，解决七牛测试域名仅支持 HTTP 的混合内容问题
+ *   - source: 'netease' 回退使用网易云歌单（Meting 兼容 API）
  */
 export const MUSIC = {
   /** 是否启用右下角播放器 */
   enabled: true,
-  /** 歌单 / 单曲 / 专辑 ID */
-  id: '18492923389', // 用户歌单 ID
-  /** 0=歌单 1=单曲 2=专辑 */
+  /** 音源模式：'qiniu'（七牛云 music-self 自托管空间） | 'netease'（网易云歌单） */
+  source: 'qiniu' as 'qiniu' | 'netease',
+  /** 七牛云空间配置 */
+  qiniu: {
+    bucket: 'music-self',
+    region: 'z2', // 华南-广东
+    domain: 'http://tqniewuhz.hn-bkt.clouddn.com',
+    /** Vercel HTTPS 代理前缀（对应 vercel.json rewrites，避免 HTTPS 站点播放 HTTP 音频被浏览器拦截） */
+    proxyPrefix: '/qiniu-music',
+    /** 歌曲未配封面时的默认封面 */
+    defaultCover: '/六花.gif',
+  },
+  /** 以下为网易云 / 随笔单曲 Meting 兼容接口配置（保留供随笔 neteaseId 与切回网易云时使用） */
+  id: '18492923389',
   type: 0,
-  /** Meting 兼容 API（负责解析网易云歌曲直链 / 封面 / 歌词） */
   api: 'https://api.injahow.cn/meting',
-  /** 备用 Meting 兼容接口（按顺序回退，任一可用即可；部分公共接口会偶发限流/宕机） */
   fallbacks: [
     'https://meting.qjqq.cn',
     'https://api-meting.qjqq.cn/meting',

@@ -4,7 +4,7 @@ import { render } from 'astro:content';
 import { getPosts, getEssays, getNotes, slugifyTag } from '../../lib/posts';
 import Cover from '../../components/Cover.astro';
 import MomentMusic from '../../components/MomentMusic.astro';
-import { PROFILE, SITE, TYPE_LABEL } from '../../site.config';
+import { TYPE_LABEL } from '../../site.config';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -29,12 +29,6 @@ const essayGridClass =
 const dateStr = pubDate.toLocaleDateString('zh-CN', {
   year: 'numeric', month: 'long', day: 'numeric',
 });
-const essayTimeStr = (() => {
-  const hh = pubDate.getHours();
-  const mm = pubDate.getMinutes();
-  if (hh === 0 && mm === 0) return dateStr;
-  return `${dateStr} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-})();
 const updatedStr = updatedDate?.toLocaleDateString('zh-CN', {
   year: 'numeric', month: 'long', day: 'numeric',
 });
@@ -74,15 +68,15 @@ const groupedNotes = type === 'note'
 const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
-<BaseLayout title={title} description={description} wide={!isEssay}>
+<BaseLayout title={title} description={description} wide>
   <div class="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
-  <div class:list={['doc', isEssay && 'doc--essay', !isEssay && outline.length === 0 && 'doc--no-toc']}>
-    {!isEssay && (
-      <aside class="doc__aside doc__aside--left">
-        <p class="doc__aside-title">全部{siblingLabel}</p>
-        <input id="doc-filter" class="doc-filter" type="search" placeholder="筛选文章…" autocomplete="off" aria-label="筛选文章列表" />
-        <nav class="doc__index" id="doc-index">
-          {groupedNotes.map(([cat, list]) => (
+  <div class:list={['doc', outline.length === 0 && 'doc--no-toc']}>
+    <aside class="doc__aside doc__aside--left">
+      <p class="doc__aside-title">全部{siblingLabel}</p>
+      <input id="doc-filter" class="doc-filter" type="search" placeholder="筛选文章…" autocomplete="off" aria-label="筛选文章列表" />
+      <nav class="doc__index" id="doc-index">
+        {type === 'note' ? (
+          groupedNotes.map(([cat, list]) => (
             <details class="doc__group" open={cat === currentCat}>
               <summary class="doc__group-head">
                 <span class="doc__group-name">{cat}</span>
@@ -100,64 +94,48 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
                 ))}
               </div>
             </details>
-          ))}
-        </nav>
-        <p class="doc__no-match" id="doc-no-match" hidden>没有匹配的文章</p>
-      </aside>
-    )}
+          ))
+        ) : (
+          siblings.map((s) => (
+            <a
+              href={`/blog/${s.id}/`}
+              class:list={['doc__index-link', s.id === entry.id && 'is-current']}
+            >
+              <span class="doc__index-text">{s.data.title}</span>
+              <span class="doc__index-date">{s.data.pubDate.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })}</span>
+            </a>
+          ))
+        )}
+      </nav>
+      <p class="doc__no-match" id="doc-no-match" hidden>没有匹配的文章</p>
+    </aside>
 
-    <article class:list={['post', 'doc__main', isEssay && 'post--essay']}>
+    <article class="post doc__main">
       {(!isEssay || cover) && <Cover entry={entry} variant="banner" />}
 
-      {isEssay ? (
-        <header class="essay-head">
-          <div class="essay-author-row">
-            <div class="essay-author">
-              <img class="essay-avatar" src={PROFILE.avatar} alt={PROFILE.nickname} width="44" height="44" />
-              <div class="essay-who">
-                <div class="essay-name-row">
-                  <span class="essay-name">{SITE.name}</span>
-                  {mood && <span class="essay-mood-pill">{mood}</span>}
-                </div>
-                <div class="essay-submeta">
-                  <time datetime={pubDate.toISOString()}>{essayTimeStr}</time>
-                  {location && <span>· {location}</span>}
-                  <span>· {wordCount.toLocaleString('zh-CN')} 字</span>
-                </div>
-              </div>
-            </div>
-            <a href="/essays" class="essay-back-pill">← 随笔流</a>
+      <header class="post__header">
+        <div class="post__meta">
+          <span class="post__type">{TYPE_LABEL[type]}</span>
+          {category && <span class="post__cat">· {category}</span>}
+          {mood && <span class="post__mood">· {mood}</span>}
+          {location && <span>· {location}</span>}
+          <time datetime={pubDate.toISOString()}>· {dateStr}</time>
+          {updatedStr && <span class="post__updated">· 更新于 {updatedStr}</span>}
+          <span>· {wordCount.toLocaleString('zh-CN')} 字</span>
+          <span>· 约 {readTime}</span>
+        </div>
+        <h1 class="post__title">{title}</h1>
+        {description && <p class="post__desc soft">{description}</p>}
+        {tags.length > 0 && (
+          <div class="post__tags">
+            {tags.map((t, i) => (
+              <a href={`/tags/${slugifyTag(t)}/`} class="tag" data-index={i % 6}>{t}</a>
+            ))}
           </div>
-          <h1 class="post__title essay-title">{title}</h1>
-          {tags.length > 0 && (
-            <div class="post__tags">
-              {tags.map((t, i) => (
-                <a href={`/tags/${slugifyTag(t)}/`} class="tag" data-index={i % 6}>#{t}</a>
-              ))}
-            </div>
-          )}
-        </header>
-      ) : (
-        <header class="post__header">
-          <div class="post__meta">
-            <span class="post__type">{TYPE_LABEL[type]}</span>
-            {category && <span class="post__cat">· {category}</span>}
-            <time datetime={pubDate.toISOString()}>· {dateStr}</time>
-            {updatedStr && <span class="post__updated">· 更新于 {updatedStr}</span>}
-            <span>· {wordCount.toLocaleString('zh-CN')} 字</span>
-            <span>· 约 {readTime}</span>
-          </div>
-          <h1 class="post__title">{title}</h1>
-          {description && <p class="post__desc soft">{description}</p>}
-          {tags.length > 0 && (
-            <div class="post__tags">
-              {tags.map((t, i) => (
-                <a href={`/tags/${slugifyTag(t)}/`} class="tag" data-index={i % 6}>{t}</a>
-              ))}
-            </div>
-          )}
-        </header>
-      )}
+        )}
+      </header>
+
+      {music && <MomentMusic music={music} />}
 
       <div class="prose">
         <Content />
@@ -178,8 +156,6 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
           ))}
         </div>
       )}
-
-      {music && <MomentMusic music={music} />}
 
       <footer class="post__footer">
         {(newerPost || olderPost) && (
@@ -204,7 +180,7 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
       </footer>
     </article>
 
-    {!isEssay && outline.length > 0 && (
+    {outline.length > 0 && (
       <aside class="doc__aside doc__aside--right">
         <p class="doc__aside-title">目录</p>
         <nav class="doc__outline" id="doc-outline">
@@ -224,7 +200,7 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
 
   {/* 浮动快捷按钮：回到顶部 + 移动端目录触发器（位于音乐按钮上方） */}
   <div class="float-tools" aria-label="页面快捷操作">
-    {!isEssay && outline.length > 0 && (
+    {outline.length > 0 && (
       <button id="mobile-toc-btn" class="float-btn float-btn--toc" type="button" aria-label="打开文章目录" title="文章目录" aria-expanded="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
@@ -240,7 +216,7 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
   </div>
 
   {/* 移动端目录底部抽屉 */}
-  {!isEssay && outline.length > 0 && (
+  {outline.length > 0 && (
     <div id="toc-drawer" class="toc-drawer" hidden>
       <div class="toc-drawer__backdrop" id="toc-drawer-backdrop"></div>
       <div class="toc-drawer__sheet" role="dialog" aria-label="文章目录">
@@ -332,74 +308,7 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
   }
   .post__type { font-weight: 700; color: var(--brand); }
   .post__cat { font-weight: 600; }
-
-  /* ---------- 随笔详情页：朋友圈卡片风 ---------- */
-  .essay-head {
-    margin-bottom: 1.45rem;
-    padding-bottom: 1.15rem;
-    border-bottom: 1px dashed var(--border);
-  }
-  .essay-author-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-  .essay-author { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-  .essay-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1.5px solid color-mix(in srgb, var(--brand) 38%, var(--border));
-    flex-shrink: 0;
-  }
-  .essay-who { min-width: 0; }
-  .essay-name-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  .essay-name {
-    font-family: var(--font-serif);
-    font-size: 1.02rem;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .essay-mood-pill {
-    font-size: 0.74rem;
-    font-weight: 600;
-    padding: 0.1rem 0.58rem;
-    border-radius: 999px;
-    color: var(--c4);
-    background: color-mix(in srgb, var(--c4) 11%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c4) 24%, transparent);
-  }
-  .essay-submeta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-top: 0.12rem;
-  }
-  .essay-back-pill {
-    flex-shrink: 0;
-    padding: 0.28rem 0.72rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-soft);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    transition: color var(--transition), border-color var(--transition), background var(--transition);
-  }
-  .essay-back-pill:hover {
-    color: var(--brand);
-    border-color: color-mix(in srgb, var(--brand) 42%, var(--border));
-    background: var(--brand-soft);
-  }
-  .essay-title {
-    font-size: clamp(1.38rem, 2.8vw, 1.72rem);
-    margin: 0 0 0.7rem;
-  }
+  .post__mood { font-weight: 600; color: var(--c4); }
 
   /* 自适应 1 / 2 / 3 列图集 */
   .essay-gallery {
@@ -664,14 +573,6 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
     align-items: start;
     margin-top: 1.5rem;
   }
-  .doc--no-toc {
-    grid-template-columns: 248px minmax(0, 1fr);
-  }
-  .doc--essay {
-    display: block;
-    max-width: 780px;
-    margin: 1.5rem auto 0;
-  }
   .doc__main {
     grid-column: 2;
     min-width: 0;
@@ -680,9 +581,6 @@ const outline = (headings ?? []).filter((h) => h.depth === 2 || h.depth === 3);
     border-radius: var(--radius-lg);
     padding: clamp(1.35rem, 3.2vw, 2.35rem);
     box-shadow: var(--shadow-sm);
-  }
-  .doc--essay .doc__main {
-    padding: clamp(1.35rem, 3vw, 1.95rem);
   }
   .doc__aside {
     position: sticky;
